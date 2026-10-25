@@ -1,0 +1,7 @@
+round 1: prompt 54685 tok  out 403 tok    36s  ok
+round 2: prompt 55122 tok  out 514 tok     7s  ok
+round 3: prompt 55663 tok  out 700 tok     9s  ok
+round 4: prompt 56392 tok  out  64 tok     2s  CORRUPT
+   tail: 'lib.request\nimport urllib.error\n\n\nclass ImageGeneratorClient:\n    """Client for calling the /generateImage endpoint."""\n\n    def __init__(self, base_url: str, api_key: str, timeout: int = 60) -> None:'
+round 5: prompt 56490 tok  out 132 tok     2s  ok
+corrupted rounds: 1/5

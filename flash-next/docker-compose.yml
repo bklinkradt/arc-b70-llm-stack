@@ -1,0 +1,54 @@
+# Qwen3.8-Flash-Next (GSQ-RCO IQ3_XXS) on Strata's SYCL engine across both B70s. Only the
+# `flash` GPU layout runs it (`make mode M=flash`). Strata's checkout, engine build and
+# models live outside this repo, in STRATA_DIR (README.md).
+name: flash-next
+
+services:
+  flash-next:
+    build: .
+    image: local-serve/flash-next
+    # Fixed name: llama-swap's gpu-layout (../gateway) starts and stops it by name.
+    container_name: flash-next
+    # llama-swap owns the lifecycle, so `docker compose up` must not start it and
+    # auto-restart must not bring it back next to whatever took its cards.
+    profiles: [managed]
+    restart: "no"
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${VIDEO_GID:-39}"   # video; `getent group video render` on your host
+      - "${RENDER_GID:-105}" # render
+    # Your user, so the logs and state Strata writes into STRATA_DIR stay yours.
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      ZE_AFFINITY_MASK: "0,1"
+      HOME: /tmp
+    # The engine pins its host-side expert mirror and staging buffers.
+    ulimits:
+      memlock: -1
+    volumes:
+      - ${STRATA_DIR:-${HOME}/strata-work}:/work
+      # FLASH_CONFIG=strata-ud-q4_k_xl.json swaps in the 4-bit quant; `make up` recreates the container.
+      - ./${FLASH_CONFIG:-strata-iq3_xxs.json}:/config/strata.json:ro
+    # Localhost only: remote access goes through the gateway, which adds API keys.
+    ports:
+      - "127.0.0.1:8007:8000"
+    networks:
+      - default
+      - llm-net
+    # The image's login shell sets up oneAPI, which the engine (started by the server)
+    # inherits. --config's "env" carries the engine switches strata-sycl.sh would set.
+    entrypoint: ["/bin/bash", "-lc"]
+    command: ["cd /work/Strata && exec python3 sycl/serve/server_intel.py --engine strata --config /config/strata.json --port 8000"]
+    # /health answers as soon as the server is up; "loaded" turns true once the engine
+    # has the model in VRAM (~2-3 min from a warm page cache, longer from disk).
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/health | grep -Eq '\"loaded\": ?true'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 900s
+
+networks:
+  llm-net:
+    external: true

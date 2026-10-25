@@ -1,0 +1,111 @@
+loading the model (the first start takes a minute or two) ...
+[strata] layer split across GPUs [0, 1] (25)
+[strata] starting the engine: reading the model's weights ...
+[strata] streaming the experts from the model files into the GPU's memory (and a pinned RAM mirror for what does not fit); the first start takes a few minutes ...
+[strata] filling the GPU's expert cache (12696 experts, 28.46 GiB of VRAM) ...
+ready: http://127.0.0.1:8091/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 131072 tokens)
+       open http://127.0.0.1:8091/ in a browser to chat; close this window to stop the model
+[strata] reading the prompt: 4,096 of 54,718 tokens, 3 s so far
+[strata] reading the prompt: 8,192 of 54,718 tokens, 5 s so far
+[strata] reading the prompt: 12,288 of 54,718 tokens, 7 s so far
+[strata] reading the prompt: 16,384 of 54,718 tokens, 9 s so far
+[strata] reading the prompt: 20,480 of 54,718 tokens, 10 s so far
+[strata] reading the prompt: 24,576 of 54,718 tokens, 12 s so far
+[strata] reading the prompt: 28,672 of 54,718 tokens, 14 s so far
+[strata] reading the prompt: 32,768 of 54,718 tokens, 16 s so far
+[strata] reading the prompt: 36,864 of 54,718 tokens, 18 s so far
+[strata] reading the prompt: 40,960 of 54,718 tokens, 20 s so far
+[strata] reading the prompt: 45,056 of 54,718 tokens, 22 s so far
+[strata] reading the prompt: 49,152 of 54,718 tokens, 25 s so far
+[strata] reading the prompt: 53,248 of 54,718 tokens, 27 s so far
+[strata] reading the prompt: 54,672 of 54,718 tokens, 28 s so far
+[strata] answering: 1 of max 700 tokens, 246723.8 tok/s, 29 s
+[strata] answering: 69 of max 700 tokens, 68.5 tok/s, 30 s
+[strata] answering: 142 of max 700 tokens, 70.3 tok/s, 31 s
+[strata] answering: 237 of max 700 tokens, 77.7 tok/s, 32 s
+[strata] answering: 337 of max 700 tokens, 82.6 tok/s, 33 s
+[strata] answering: 421 of max 700 tokens, 82.8 tok/s, 34 s
+[strata] done: 455 tokens in 34 s (83.0 tok/s) (stop, cancel=False)
+[strata] reading the prompt: 4,096 of 55,212 tokens, 3 s so far
+[strata] reading the prompt: 8,192 of 55,212 tokens, 5 s so far
+[strata] reading the prompt: 12,288 of 55,212 tokens, 7 s so far
+[strata] reading the prompt: 16,384 of 55,212 tokens, 8 s so far
+[strata] reading the prompt: 20,480 of 55,212 tokens, 10 s so far
+[strata] reading the prompt: 24,576 of 55,212 tokens, 12 s so far
+[strata] reading the prompt: 28,672 of 55,212 tokens, 14 s so far
+[strata] reading the prompt: 32,768 of 55,212 tokens, 16 s so far
+[strata] reading the prompt: 36,864 of 55,212 tokens, 18 s so far
+[strata] reading the prompt: 40,960 of 55,212 tokens, 20 s so far
+[strata] reading the prompt: 45,056 of 55,212 tokens, 22 s so far
+[strata] reading the prompt: 49,152 of 55,212 tokens, 24 s so far
+[strata] reading the prompt: 53,248 of 55,212 tokens, 26 s so far
+[strata] reading the prompt: 54,677 of 55,212 tokens, 27 s so far
+[strata] reading the prompt: 55,205 of 55,212 tokens, 29 s so far
+[strata] answering: 36 of max 700 tokens, 97.0 tok/s, 30 s
+[strata] answering: 157 of max 700 tokens, 112.3 tok/s, 31 s
+[strata] answering: 283 of max 700 tokens, 115.9 tok/s, 32 s
+[strata] answering: 403 of max 700 tokens, 116.0 tok/s, 33 s
+[strata] done: 455 tokens in 33 s (117.0 tok/s) (stop, cancel=False)
+[strata] reading the prompt: 4,096 of 55,696 tokens, 3 s so far
+[strata] reading the prompt: 8,192 of 55,696 tokens, 5 s so far
+[strata] reading the prompt: 12,288 of 55,696 tokens, 7 s so far
+[strata] reading the prompt: 16,384 of 55,696 tokens, 8 s so far
+[strata] reading the prompt: 20,480 of 55,696 tokens, 10 s so far
+[strata] reading the prompt: 24,576 of 55,696 tokens, 12 s so far
+[strata] reading the prompt: 28,672 of 55,696 tokens, 14 s so far
+[strata] reading the prompt: 32,768 of 55,696 tokens, 16 s so far
+[strata] reading the prompt: 36,864 of 55,696 tokens, 18 s so far
+[strata] reading the prompt: 40,960 of 55,696 tokens, 20 s so far
+[strata] reading the prompt: 45,056 of 55,696 tokens, 22 s so far
+[strata] reading the prompt: 49,152 of 55,696 tokens, 24 s so far
+[strata] reading the prompt: 53,248 of 55,696 tokens, 26 s so far
+[strata] reading the prompt: 54,679 of 55,696 tokens, 27 s so far
+[strata] reading the prompt: 55,689 of 55,696 tokens, 29 s so far
+[strata] answering: 32 of max 700 tokens, 90.3 tok/s, 30 s
+[strata] answering: 110 of max 700 tokens, 79.7 tok/s, 31 s
+[strata] answering: 190 of max 700 tokens, 79.4 tok/s, 32 s
+[strata] answering: 278 of max 700 tokens, 81.5 tok/s, 33 s
+[strata] answering: 359 of max 700 tokens, 80.9 tok/s, 34 s
+[strata] answering: 458 of max 700 tokens, 84.1 tok/s, 35 s
+[strata] answering: 563 of max 700 tokens, 86.9 tok/s, 36 s
+[strata] answering: 663 of max 700 tokens, 88.6 tok/s, 37 s
+[strata] done: 700 tokens in 38 s (89.6 tok/s) (length, cancel=False)
+[strata] reading the prompt: 4,096 of 56,420 tokens, 3 s so far
+[strata] reading the prompt: 8,192 of 56,420 tokens, 5 s so far
+[strata] reading the prompt: 12,288 of 56,420 tokens, 7 s so far
+[strata] reading the prompt: 16,384 of 56,420 tokens, 8 s so far
+[strata] reading the prompt: 20,480 of 56,420 tokens, 10 s so far
+[strata] reading the prompt: 24,576 of 56,420 tokens, 12 s so far
+[strata] reading the prompt: 28,672 of 56,420 tokens, 14 s so far
+[strata] reading the prompt: 32,768 of 56,420 tokens, 16 s so far
+[strata] reading the prompt: 36,864 of 56,420 tokens, 18 s so far
+[strata] reading the prompt: 40,960 of 56,420 tokens, 20 s so far
+[strata] reading the prompt: 45,056 of 56,420 tokens, 22 s so far
+[strata] reading the prompt: 49,152 of 56,420 tokens, 24 s so far
+[strata] reading the prompt: 53,248 of 56,420 tokens, 26 s so far
+[strata] reading the prompt: 54,676 of 56,420 tokens, 27 s so far
+[strata] reading the prompt: 56,413 of 56,420 tokens, 30 s so far
+[strata] answering: 32 of max 700 tokens, 83.7 tok/s, 31 s
+[strata] done: 64 tokens in 31 s (91.2 tok/s) (stop, cancel=False)
+[strata] reading the prompt: 4,096 of 56,520 tokens, 3 s so far
+[strata] reading the prompt: 8,192 of 56,520 tokens, 5 s so far
+[strata] reading the prompt: 12,288 of 56,520 tokens, 7 s so far
+[strata] reading the prompt: 16,384 of 56,520 tokens, 8 s so far
+[strata] reading the prompt: 20,480 of 56,520 tokens, 10 s so far
+[strata] reading the prompt: 24,576 of 56,520 tokens, 12 s so far
+[strata] reading the prompt: 28,672 of 56,520 tokens, 14 s so far
+[strata] reading the prompt: 32,768 of 56,520 tokens, 16 s so far
+[strata] reading the prompt: 36,864 of 56,520 tokens, 18 s so far
+[strata] reading the prompt: 40,960 of 56,520 tokens, 20 s so far
+[strata] reading the prompt: 45,056 of 56,520 tokens, 22 s so far
+[strata] reading the prompt: 49,152 of 56,520 tokens, 24 s so far
+[strata] reading the prompt: 53,248 of 56,520 tokens, 26 s so far
+[strata] reading the prompt: 54,678 of 56,520 tokens, 27 s so far
+[strata] reading the prompt: 56,513 of 56,520 tokens, 30 s so far
+[strata] answering: 23 of max 700 tokens, 58.6 tok/s, 31 s
+[strata] answering: 89 of max 700 tokens, 62.4 tok/s, 32 s
+[strata] answering: 171 of max 700 tokens, 70.5 tok/s, 33 s
+[strata] done: 207 tokens in 34 s (67.3 tok/s) (stop, cancel=False)
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped

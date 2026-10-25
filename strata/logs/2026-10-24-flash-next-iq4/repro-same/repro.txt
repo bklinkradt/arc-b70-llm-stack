@@ -1,0 +1,9 @@
+round 1: prompt 54685 tok  out 394 tok    34s  ok
+round 2: prompt 55113 tok  out  63 tok     1s  CORRUPT
+   tail: 'ort time\nimport urllib.request\nimport urllib.error\n\n\ndef generate_image(endpoint: str, payload: dict, api_key: str, timeout: int = 30, max_retries: int = 4) -> dict:\n    """POST JSON to /generateImage'
+round 3: prompt 55203 tok  out  66 tok     1s  CORRUPT
+   tail: '\nimport pytest\n\nfrom generate_image import generate_image\n\n\ndef make_response(data: dict, status: int = 200) -> mock.MagicMock:\n    """Create a mock response object that behaves like urlopen\'s context'
+round 4: prompt 55297 tok  out  15 tok     0s  CORRUPT
+   tail: '```python\nimport json\nimport time\nimport urllib.request\nimport'
+round 5: prompt 55346 tok  out 113 tok     2s  ok
+corrupted rounds: 3/5

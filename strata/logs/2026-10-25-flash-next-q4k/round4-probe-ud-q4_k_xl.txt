@@ -1,0 +1,9 @@
+sample 1:  71 tok finish=stop EARLY/CORRUPT  tail='__init__(self, base_url: str, api_key: str, timeout: int = 300, max_retries: int'
+sample 2:  60 tok finish=stop EARLY/CORRUPT  tail='int."""\n\n    def __init__(self, base_url: str, api_key: str, timeout: int = 300)'
+sample 3:  62 tok finish=stop EARLY/CORRUPT  tail='ies."""\n\n    def __init__(self, base_url: str, api_key: str, timeout: int = 300)'
+sample 4:  60 tok finish=stop EARLY/CORRUPT  tail='int."""\n\n    def __init__(self, base_url: str, api_key: str, timeout: int = 300)'
+sample 5:  60 tok finish=stop EARLY/CORRUPT  tail='int."""\n\n    def __init__(self, base_url: str, api_key: str, timeout: int = 300)'
+sample 6:  61 tok finish=stop EARLY/CORRUPT  tail='int."""\n\n    def __init__(self, base_url: str, api_key: str, timeout: int = 300)'
+sample 7:  60 tok finish=stop EARLY/CORRUPT  tail='int."""\n\n    def __init__(self, base_url: str, api_key: str, timeout: int = 300)'
+sample 8: 218 tok finish=stop ok
+round-4 early stops: 7/8

@@ -179,6 +179,31 @@ def main():
             ("effective big+qwen-image/0", eff(s) == ("big+qwen-image", "big", 0)),
             ("card 0 = qwen-vllm", cards(s, "0") == ["qwen-vllm"]),
         ])
+        state("coder, as configured", "coder", {"qwen-coder"}, checks=lambda s: [
+            ("effective coder/1", eff(s) == ("coder", "coder", 1)),
+            ("qwen-coder on both cards", cards(s, "0") == cards(s, "1") == ["qwen-coder"]),
+            ("qwen-coder config", {k: running_of(s, "qwen-coder")[0][k] for k in
+                                   ("cards", "engine", "model", "ctx", "parallel", "quant", "kv", "spec")}
+             == {"cards": "0+1", "engine": "llama.cpp", "model": "Qwen3-Coder-Next", "ctx": "131072",
+                 "parallel": "4", "quant": "Q4_K_XL", "kv": "q8_0", "spec": ""}),
+        ])
+        state("coder with an image loaded", "coder", {"qwen-vllm", "qwen-image"}, checks=lambda s: [
+            ("effective coder+qwen-image/0", eff(s) == ("coder+qwen-image", "coder", 0)),
+            ("card 0 = qwen-vllm", cards(s, "0") == ["qwen-vllm"]),
+        ])
+        state("devstral, as configured", "devstral", {"qwen-vllm", "devstral"}, checks=lambda s: [
+            ("effective devstral/1", eff(s) == ("devstral", "devstral", 1)),
+            ("card 0 = qwen-vllm", cards(s, "0") == ["qwen-vllm"]),
+            ("card 1 = devstral", cards(s, "1") == ["devstral"]),
+            ("devstral config", {k: running_of(s, "devstral")[0][k] for k in
+                                 ("cards", "engine", "model", "ctx", "parallel", "quant", "kv", "spec")}
+             == {"cards": "1", "engine": "llama.cpp", "model": "Devstral-Small-2", "ctx": "131072",
+                 "parallel": "4", "quant": "Q4_K_M", "kv": "q8_0", "spec": ""}),
+        ])
+        state("devstral with an image loaded", "devstral", {"qwen-vllm", "qwen-image"}, checks=lambda s: [
+            ("effective devstral+qwen-image/0", eff(s) == ("devstral+qwen-image", "devstral", 0)),
+            ("card 1 = qwen-image", cards(s, "1") == ["qwen-image"]),
+        ])
         state("tp2 with an image loaded", "tp2", {"qwen-vllm", "qwen-image"}, checks=lambda s: [
             ("effective tp2+qwen-image/0", eff(s) == ("tp2+qwen-image", "tp2", 0)),
         ])

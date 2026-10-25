@@ -1,0 +1,22 @@
+FP8 (Qwen3.8-27B-FP8, bf16) on vllm-tp2, 2026-10-19, runtime 26.35, MTP 3, production flags.
+repro.py: 8 runs of 5 (6 nocache, 2 cache). bench.py: 3 code 1 0, 3 prose 1 0, 2 code 3.
+Canary, thinking off, temperature 0: range(4) -> 14 x3, range(5) -> 30 x3 (INT4: 30, 55).
+KV cache: 341,341 tokens (1.30x at 262144).
+
+corrupted rounds: 0/5
+corrupted rounds: 0/5
+corrupted rounds: 0/5
+corrupted rounds: 0/5
+corrupted rounds: 0/5
+corrupted rounds: 0/5
+corrupted rounds: 0/5
+corrupted rounds: 0/5
+TTFT  0.20s  tokens 1024  decode  61.8 tok/s
+avg decode: 61.8 tok/s
+TTFT  0.14s  tokens  858  decode  43.6 tok/s
+avg decode: 43.6 tok/s
+TTFT  0.27s  tokens 1024  decode  55.5 tok/s
+avg decode: 56.3 tok/s
+
+Outcome: the agentic harness showed no advantage over INT4, so vllm-tp2 went back to INT4
+the same day (B70-NOTES.md, "FP8 weights for quality").

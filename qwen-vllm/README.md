@@ -97,6 +97,9 @@ have the details.
   2.5 GiB of VRAM that vLLM doesn't budget for. With MTP they also pad state
   slots in a way the SYCL GDN kernels don't handle.
 - fp8 KV cache and fp16 dtype gave no meaningful gain.
+- FP8 weights (`Qwen3.8-27B-FP8`) on TP=2 decode ~43% slower, and a trial in the agentic
+  harness (2026-10-19) found no quality advantage over INT4. See
+  [B70-NOTES.md](../B70-NOTES.md#settings-that-didnt-help).
 
 ### History: Intel llm-scaler image
 

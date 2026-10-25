@@ -1,0 +1,7 @@
+round 1: prompt 54685 tok  out 416 tok    34s  ok
+round 2: prompt 55135 tok  out 511 tok     5s  ok
+round 3: prompt 55673 tok  out 700 tok     9s  ok
+round 4: prompt 56402 tok  out  64 tok     1s  CORRUPT
+   tail: 'equest\n\n\nclass ImageGenerator:\n    """Client for calling an image generation endpoint with retries."""\n\n    def __init__(\n        self,\n        api_key: str,\n        base_url: str = "http://localhost:'
+round 5: prompt 56500 tok  out 183 tok     3s  ok
+corrupted rounds: 1/5

@@ -7,4 +7,8 @@ include:
   - qwen-image/docker-compose.yml
   - gemma/docker-compose.yml
   - gpt-oss/docker-compose.yml
+  - qwen-coder/docker-compose.yml
+  - devstral/docker-compose.yml
+  - flash-next/docker-compose.yml
+  - flint/docker-compose.yml
   - gateway/docker-compose.yml

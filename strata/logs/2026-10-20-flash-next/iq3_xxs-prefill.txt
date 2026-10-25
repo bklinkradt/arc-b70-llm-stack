@@ -1,0 +1,3 @@
+prompt   4238 tok  time   2.93s  prefill    1447 tok/s
+prompt  16822 tok  time   7.94s  prefill    2118 tok/s
+prompt  62936 tok  time  26.88s  prefill    2341 tok/s

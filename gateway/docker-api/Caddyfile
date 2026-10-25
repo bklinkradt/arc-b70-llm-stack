@@ -3,8 +3,8 @@
 # and `docker inspect` need, and only for the model containers in
 # ../llama-swap/layouts/layouts.conf (keep the two lists in sync):
 #   GET/HEAD /_ping, /version
-#   GET      /containers/{qwen-vllm,qwen-vllm-2,qwen-vllm-tp2,qwen-image,gemma,gpt-oss}/json
-#   POST     /containers/{qwen-vllm,qwen-vllm-2,qwen-vllm-tp2,qwen-image,gemma,gpt-oss}/{start,stop}
+#   GET      /containers/{qwen-vllm,qwen-vllm-2,qwen-vllm-tp2,qwen-image,gemma,gpt-oss,qwen-coder,devstral,flash-next,flint}/json
+#   POST     /containers/{qwen-vllm,qwen-vllm-2,qwen-vllm-tp2,qwen-image,gemma,gpt-oss,qwen-coder,devstral,flash-next,flint}/{start,stop}
 # Everything else (create, exec, other containers, images, ...) gets a 403.
 {
 	admin off
@@ -14,11 +14,11 @@
 :2375 {
 	@read {
 		method GET HEAD
-		path_regexp ^(/v[0-9.]+)?/(_ping|version|containers/(qwen-vllm|qwen-vllm-2|qwen-vllm-tp2|qwen-image|gemma|gpt-oss)/json)$
+		path_regexp ^(/v[0-9.]+)?/(_ping|version|containers/(qwen-vllm|qwen-vllm-2|qwen-vllm-tp2|qwen-image|gemma|gpt-oss|qwen-coder|devstral|flash-next|flint)/json)$
 	}
 	@control {
 		method POST
-		path_regexp ^(/v[0-9.]+)?/containers/(qwen-vllm|qwen-vllm-2|qwen-vllm-tp2|qwen-image|gemma|gpt-oss)/(start|stop)$
+		path_regexp ^(/v[0-9.]+)?/containers/(qwen-vllm|qwen-vllm-2|qwen-vllm-tp2|qwen-image|gemma|gpt-oss|qwen-coder|devstral|flash-next|flint)/(start|stop)$
 	}
 	handle @read {
 		reverse_proxy unix//var/run/docker.sock

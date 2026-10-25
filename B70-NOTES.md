@@ -100,6 +100,13 @@ because this stack moves fast: re-check anything older than a few months.
   TP=2 decodes ~43% slower (62 / 46 vs 109 / 83 tok/s code / prose) and prefills 20–37%
   slower, with bf16 or fp16 activations alike. The block-scaled FP8 GEMM is the cost,
   not just the extra bytes. [Numbers](qwen-vllm/logs/2026-10-02-fp8-tp2/summary.txt).
+- **FP8 weights for quality (2026-10-19):** INT4 answers `sum(i * i for i in range(4))`
+  as 30 (correct 14) with thinking off; FP8 answers 14. So `vllm-tp2` served FP8 to the
+  agentic harness for a trial: canary 6/6, `repro.py` 0/40 corrupted, 62 / 44 tok/s, a
+  341k-token KV cache (bf16; INT4's FP8 cache holds 882k). The harness showed no
+  advantage over INT4, so TP=2 went back to INT4: FP8 costs ~43% decode for nothing
+  measurable. The canary failure doesn't carry over to real work, at least for the
+  harness. [Validation](qwen-vllm/logs/2026-10-19-fp8-prod/validate.txt).
 
 ### MTP draft depth
 3 drafts is best for Qwen3.8-27B: ~68–72 tok/s on code and ~50–53 on prose, vs ~31
@@ -124,3 +131,72 @@ With MTP, sampling at 0.7 changes how many drafts are accepted, which swings dec
 - **vLLM is still ~1.5x the best llama.cpp figure** for serving this model.
 
 Details: [llamacpp-bench/README.md](llamacpp-bench/README.md).
+
+## Strata on the B70 (2026-10-20)
+
+[Strata](https://github.com/Niko1221/Strata) v0.1.45, SYCL port, built in its
+`strata-sycl-dev` Docker image with `AOT=bmg-g31`. Checkout and models are in
+`~/strata-work`, outside this repo. Models: Qwen3.8-Flash-Next GSQ-RCO IQ3_XXS and
+unsloth UD-IQ4_XS, both cards, `--layer-split auto`, 128K context, int8 KV, MTP drafts.
+
+| Both cards | IQ3_XXS, default env | IQ3_XXS, `NO_HOST=0`, `DEVICE_PLAN=0` | UD-IQ4_XS, default env | UD-IQ4_XS, `NO_HOST=0`, `DEVICE_PLAN=0` |
+|---|---:|---:|---:|---:|
+| Decode, code / prose (tok/s) | 85.7 / 67.3 | 85.2 / 67.1 | refused at load | 87.1 / 63.7 |
+| Prefill at 4k / 17k / 63k (tok/s) | 1,447 / 2,118 / 2,341 | | | 1,135 / 1,740 / 1,980 |
+| `repro.py`, ~55k-token prompts | 0/5 corrupted | 0/5 corrupted | | 0/5 corrupted |
+| xe kernel faults | 0 | 0 | | 0 |
+| Canary `range(4)` / `range(5)`, 3 tries each | wrong 3/3 / right 3/3 | same | | same |
+
+- **Prefill is the reason to use it:** IQ3_XXS prefills 2,341 tok/s at 63k tokens
+  (`prefill.py`); gpt-oss-120b manages 318 at 60k. Decode is level with gpt-oss (~88)
+  and with Qwen3.8-27B TP=2 (109 / 83).
+- **UD-IQ4_XS gains nothing over IQ3_XXS:** same decode, ~15–20% slower prefill, and the
+  same canary failure.
+- **UD-IQ4_XS only starts with `STRATA_VERIFY_NO_HOST=0`.** With setup's env it is
+  refused at load: "1496 experts of the later layer-split stages are neither in VRAM nor
+  mirrored". Auto-split puts layers 0–22 on card 0 and 23–47 on card 1; 91% of experts
+  are resident, 666 are read from pinned RAM over PCIe and 1,496 run on the CPU (0.2% of
+  the routed mass). Setup's automatic `NO_HOST=0` for splits (#1980, below) didn't fire
+  for this model; not traced.
+- **The r/IntelArcPro env tweak doesn't apply when everything fits in VRAM.**
+  `STRATA_VERIFY_NO_HOST=0` and `STRATA_VERIFY_DEVICE_PLAN=0` reportedly give 1.5–2.9x
+  decode on a single card whose experts spill to RAM. Here they change nothing:
+  auto-split put all 24,576 experts in VRAM, layers 0–25 on card 0 (13,312) and 26–47 on
+  card 1 (11,264). Check placement in `strata-<model>.log`, not the server's stdout.
+- **It fails the INT4 canary** the same way production Qwen does: `sum(i * i for i in
+  range(4))` comes back as 30, at 3-bit and 4-bit alike.
+- **`./setup.sh --backend sycl` starts the server at the end** and takes the cards.
+  Pass `--no-start` to only download and pack. It also fetches a ~5 GB MTP layer from
+  the BF16 checkpoint, with no rate limit.
+- **On a split, setup sets `STRATA_VERIFY_NO_HOST=0` by itself** when the experts likely
+  won't fit (more than 80% of total VRAM; #1980). Otherwise a later stage is refused at
+  start. So for bigger quants the "default" already includes half of the tweak.
+- Both links probe at 28.7 GB/s host→device, so Gen5 x8 is doing its job.
+
+[Results](strata/logs/2026-10-20-flash-next/), measured with
+[`strata/strata-bench.sh`](strata/strata-bench.sh).
+
+### Strata breaks forced tool calls (fixed locally 2026-10-20)
+- **Symptom:** in the agentic harness, tool calls named ` read_file`, `=read_file` or
+  `paths` (a parameter of `read_file`), five times in a row, so the planner and test
+  writer fell back to another model.
+- **Cause:** with `tool_choice: "required"`, which pydantic-ai sends whenever a reply
+  must be a tool call, Strata writes the reply's opening `<tool_call>\n<function=`
+  itself. Qwen's tokenizer merges the `=` into the name (`function` `=read` `_file`),
+  so a prompt ending on a lone `=` is a split the model never saw. Names that tokenize as
+  `=` `final` (`final_result`) were unaffected. Separately, the streaming path doesn't
+  strip the name, so a streaming client also gets the stray space. Both are still in
+  upstream v0.2.1.3.
+- **Fix:** force only `<tool_call>\n` and let the model write `<function=NAME>`, and strip
+  the streamed name ([patch](strata/logs/2026-10-20-flash-next/harness-trial/toolcall-boundary-fix.patch),
+  Strata's 405 tests pass). Not sent upstream.
+- **Harness trial with the fix:** one coding task with every stage on Flash-Next (the
+  gateway's Qwen and Gemma routes pointed at Strata). IQ3_XXS: no fallbacks, review
+  approved, 28/28 tests, 24 min. UD-IQ4_XS: no fallbacks, every tool call clean. Both
+  quants also passed a 16-request live check with the harness's tools and parallel calls
+  ([`livecheck.py`](strata/logs/2026-10-20-flash-next/harness-trial/livecheck.py)).
+  On the `flash` layout IQ3_XXS then took two more tasks: one approved in 24 min (INT4
+  Qwen: 21), one rejected after three implement attempts (INT4's first try failed too).
+  No tool-call problems. Its test writer is the weak stage, 56–62 turns to INT4's 8–17,
+  so it stays a candidate rather than replacing Qwen3.8-27B. The full comparison is in
+  the harness, not here.

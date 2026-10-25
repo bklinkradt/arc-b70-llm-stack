@@ -1,0 +1,36 @@
+CPU  Q8_0: 2.31.970.620 I Final estimate: PPL = 13.2262 +/- 0.37918
+SYCL (fa-onednn-off) vs CPU: chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+SYCL (fa-onednn-off) vs CPU: Mean PPL(Q)/PPL(base)         :   1.023210 ±   0.007167
+SYCL (fa-onednn-off) vs CPU: Mean    KLD:   0.144855 ±   0.006110
+SYCL (fa-onednn-off) vs CPU: Maximum KLD:  19.520920
+SYCL (fa-onednn-off) vs CPU: 99.0%   KLD:   3.499763
+SYCL (fa-onednn-off) vs CPU: Median  KLD:   0.007172
+SYCL (fa-onednn-off) vs CPU: Same top p: 90.897 ± 0.225 %
+SYCL (fa-off) vs CPU: chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+SYCL (fa-off) vs CPU: Mean PPL(Q)/PPL(base)         :   1.030872 ±   0.007213
+SYCL (fa-off) vs CPU: Mean    KLD:   0.148407 ±   0.006481
+SYCL (fa-off) vs CPU: Maximum KLD:  19.464783
+SYCL (fa-off) vs CPU: 99.0%   KLD:   3.504986
+SYCL (fa-off) vs CPU: Median  KLD:   0.007094
+SYCL (fa-off) vs CPU: Same top p: 90.934 ± 0.224 %
+SYCL (precision-f32) vs CPU: chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+SYCL (precision-f32) vs CPU: Mean PPL(Q)/PPL(base)         :   1.033994 ±   0.007479
+SYCL (precision-f32) vs CPU: Mean    KLD:   0.151153 ±   0.006503
+SYCL (precision-f32) vs CPU: Maximum KLD:  17.138866
+SYCL (precision-f32) vs CPU: 99.0%   KLD:   3.687723
+SYCL (precision-f32) vs CPU: Median  KLD:   0.007223
+SYCL (precision-f32) vs CPU: Same top p: 90.836 ± 0.226 %
+SYCL (fusion-off) vs CPU: chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+SYCL (fusion-off) vs CPU: Mean PPL(Q)/PPL(base)         :   1.023593 ±   0.007050
+SYCL (fusion-off) vs CPU: Mean    KLD:   0.142636 ±   0.006121
+SYCL (fusion-off) vs CPU: Maximum KLD:  19.969393
+SYCL (fusion-off) vs CPU: 99.0%   KLD:   3.324715
+SYCL (fusion-off) vs CPU: Median  KLD:   0.007227
+SYCL (fusion-off) vs CPU: Same top p: 91.141 ± 0.222 %
+SYCL (opt-off) vs CPU: chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+SYCL (opt-off) vs CPU: Mean PPL(Q)/PPL(base)         :   1.012577 ±   0.007027
+SYCL (opt-off) vs CPU: Mean    KLD:   0.150785 ±   0.006484
+SYCL (opt-off) vs CPU: Maximum KLD:  19.834026
+SYCL (opt-off) vs CPU: 99.0%   KLD:   3.594427
+SYCL (opt-off) vs CPU: Median  KLD:   0.007095
+SYCL (opt-off) vs CPU: Same top p: 91.025 ± 0.223 %

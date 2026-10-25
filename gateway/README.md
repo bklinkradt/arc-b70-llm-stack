@@ -13,7 +13,7 @@ internet ─► router ─► caddy ─► litellm ─┬─► vllm-lb ──�
 ```
 
 llama-swap runs the model containers that the GPU layout asks for
-(`llama-swap/layouts/layouts.conf`; `make mode M=split|tp2|review|big` from the repo root):
+(`llama-swap/layouts/layouts.conf`; `make mode M=split|tp2|review|big|coder|devstral|flash|flint` from the repo root):
 
 - **split** (default): one Qwen per card. An image request makes llama-swap stop
   `qwen-vllm-2` and load qwen-image on the second card, and chat carries on on the first.
@@ -25,6 +25,15 @@ llama-swap runs the model containers that the GPU layout asks for
 - **big**: gpt-oss-120b (`gpt-oss-120b`) across both cards, and no Qwen. An image
   request stops gpt-oss and starts `qwen-vllm` on the first card, so `Qwen3.8-27B`
   works only while the image model is loaded.
+- **coder**: Qwen3-Coder-Next (`Qwen3-Coder-Next`) across both cards, and no Qwen3.8.
+  Image requests behave as in big, with qwen-coder in gpt-oss's place.
+- **devstral**: Qwen on card 0 and Devstral Small 2 24B (`Devstral-Small-2`) on card 1.
+  An image request takes card 1 from Devstral; Qwen carries on, as in review.
+- **flash**: Qwen3.8-Flash-Next (`Qwen3.8-Flash-Next`) on Strata across both cards, and
+  no Qwen3.8-27B. One request at a time. Image requests behave as in big, with flash-next
+  in gpt-oss's place.
+- **flint**: Flint (`flint`) on llama.cpp across both cards, and no Qwen3.8-27B. Image
+  requests behave as in big, with flint in gpt-oss's place.
 
 After 10 idle minutes llama-swap unloads qwen-image and puts the layout back.
 

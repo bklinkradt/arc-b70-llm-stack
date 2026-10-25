@@ -27,6 +27,18 @@ scrape_configs:
       - targets: ["gpt-oss:8000"]
         labels: {card: "0+1", model: "gpt-oss-120b"}
 
+  # Qwen3-Coder-Next on llama.cpp (../../qwen-coder), the coder layout, both cards.
+  - job_name: qwen-coder
+    static_configs:
+      - targets: ["qwen-coder:8000"]
+        labels: {card: "0+1", model: "Qwen3-Coder-Next"}
+
+  # Devstral Small 2 on llama.cpp (../../devstral), the devstral layout, card 1.
+  - job_name: devstral
+    static_configs:
+      - targets: ["devstral:8000"]
+        labels: {card: "1", model: "Devstral-Small-2"}
+
   - job_name: gpu
     static_configs:
       - targets: ["gpu-exporter:9101"]

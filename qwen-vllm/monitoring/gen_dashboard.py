@@ -4,7 +4,7 @@ import json
 import os
 DS={"type":"prometheus","uid":"prometheus"}
 # Reference categorical order (dark-mode steps); fixed order, never cycled.
-C=["#3987e5","#d95926","#199e70","#c98500"]
+C=["#3987e5","#d95926","#199e70","#c98500","#9560d9","#d9529a"]
 GOOD,WARN,CRIT="#0ca30c","#fab219","#d03b3b"
 RI="$__rate_interval"
 panels=[];pid=[0]
@@ -69,7 +69,7 @@ PROMPT=lambda w: total(f"sum(rate(vllm:prompt_tokens_total[{w}]))",f"sum(rate(ll
                        f"sum(rate(llamacpp:prompt_tokens_cached_total[{w}]))")
 GEN_BY_MODEL=(f"sum by (model) (rate(vllm:generation_tokens_total[{RI}])) or "
               f"sum by (model) (rate(llamacpp:tokens_predicted_total[{RI}]))")
-MODELS=["Qwen3.8-27B","Qwen3.8-27B (TP=2)","gemma-4-31B","gpt-oss-120b"]
+MODELS=["Qwen3.8-27B","Qwen3.8-27B (TP=2)","gemma-4-31B","gpt-oss-120b","Qwen3-Coder-Next","Devstral-Small-2"]
 
 # --- Cluster: GPU layout and what runs on each card (layout_exporter.py) ---------------
 # These panels get ids from 101 so the ids of the panels below stay as they were.
@@ -95,7 +95,7 @@ cluster.append({"type":"row","title":"Cluster: GPU layout and model servers","id
 name_stat("Configured layout","local_serve_layout_info","{{layout}}",0,cy,4,[{"color":C[0],"value":None}],
   desc="The GPU layout `make mode` picked (gateway/llama-swap/layouts/mode): split = one Qwen per card, "
        "tp2 = one Qwen across both cards, review = Qwen on card 0 and Gemma on card 1, "
-       "big = gpt-oss-120b across both cards.")
+       "big = gpt-oss-120b across both cards, coder = Qwen3-Coder-Next across both cards, devstral = Qwen on card 0 and Devstral Small 2 on card 1.")
 name_stat("Running layout","local_serve_effective_layout","{{layout}}",4,cy,5,STATUS_STEPS,
   desc="What the running containers add up to. Green: the configured layout. Amber: something else, "
        "e.g. during a layout switch, while qwen-image holds card 1 (\"+qwen-image\"), or \"mixed\" "
@@ -171,7 +171,7 @@ y+=4
 ts("GPU activity: memory read bandwidth",[(per_card("xpu_memory_read_bytes_per_second"),"card {{device}}")],"Bps",0,y,w=12,series=CARDS,
    desc="Best proxy for GPU load: decode is limited by memory bandwidth and prefill reads the weights too. Near zero means the card is idle.")
 ts("Requests running per card",[(RUN,"card {{card}}")],"none",12,y,w=12,decimals=0,series=["card 0","card 1","card 0+1"],
-   desc="Requests each model server is working on, by the card(s) it runs on (vLLM, and llama.cpp for Gemma and gpt-oss). 0+1 is Qwen with TP=2 or gpt-oss.")
+   desc="Requests each model server is working on, by the card(s) it runs on (vLLM, and llama.cpp for Gemma, gpt-oss, Qwen3-Coder-Next and Devstral Small 2). 0+1 is Qwen with TP=2, gpt-oss or Qwen3-Coder-Next.")
 y+=8
 ts("Power per card",[(POWER("1m"),"card {{device}}")],"watt",0,y,w=12,series=CARDS,desc=PWR_NOTE.format(w="1 minute").strip())
 ts("VRAM used per card",[(per_card("xpu_memory_used_bytes"),"card {{device}}")],"bytes",12,y,w=12,series=CARDS)
@@ -235,6 +235,8 @@ y+=8
 
 # gpt-oss's row goes here; its panels are added last (below) so the GPU detail panels keep their ids.
 gy=y; y+=13
+cy2=y; y+=13  # Qwen3-Coder-Next's row, also added last
+dy=y; y+=13  # Devstral Small 2's row, also added last
 
 row("GPU detail",y); y+=1
 ts("Memory bandwidth (read, write)",[(per_card("xpu_memory_read_bytes_per_second"),"read card {{device}}"),
@@ -245,11 +247,11 @@ panels[-1]["fieldConfig"]["defaults"]["unit"]="suffix: MHz"
 ts("Temperature",[(per_card("xpu_temperature_celsius"),"card {{device}}")],"celsius",16,y,w=8,minv=None,series=CARDS)
 y+=8
 stat("Qwen requests completed (24h)",f"round(sum(increase(vllm:request_success_total{J()}[24h])))","none",0,y,w=6,decimals=0,
-     desc="Qwen requests that finished in the last 24 hours, across all vLLM instances. llama.cpp (Gemma, gpt-oss) "
+     desc="Qwen requests that finished in the last 24 hours, across all vLLM instances. llama.cpp (Gemma, gpt-oss, Qwen3-Coder-Next) "
           "has no completed-requests counter; see the tokens panel next to this one.")
 stat("Tokens generated (24h), all models",total("sum(increase(vllm:generation_tokens_total[24h]))",
      "sum(increase(llamacpp:tokens_predicted_total[24h]))"),"short",6,y,w=6,decimals=1,
-     desc="Tokens generated in the last 24 hours by every model: Qwen, Gemma and gpt-oss.")
+     desc="Tokens generated in the last 24 hours by every model: Qwen, Gemma, gpt-oss, Qwen3-Coder-Next and Devstral.")
 y+=4
 
 GO=lambda m,w=RI: LT(m,w,"gpt-oss")
@@ -274,8 +276,52 @@ ts("gpt-oss requests",[(f"sum(llamacpp:requests_processing{J('gpt-oss')})","runn
     (f"sum(llamacpp:requests_deferred{J('gpt-oss')})","waiting")],"none",12,gy,decimals=0,
    desc="Requests in its 4 slots and requests queued for one.")
 
+QC=lambda m,w=RI: LT(m,w,"qwen-coder")
+row("Qwen3-Coder-Next (llama.cpp, coder layout, both cards)",cy2); cy2+=1
+stat("Decode speed",f'{QC("tokens_predicted_total","5m")} / {QC("tokens_predicted_seconds_total","5m")}',"none",0,cy2,w=6,
+     desc="Average generation speed while Qwen3-Coder-Next was generating, over the last 5 minutes. Empty outside the coder layout.")
+panels[-1]["fieldConfig"]["defaults"]["unit"]="suffix: tok/s"
+stat("Prompt speed",f'{QC("prompt_tokens_total","5m")} / {QC("prompt_seconds_total","5m")}',"none",6,cy2,w=6,decimals=0,
+     desc="Prompt tokens processed per second of prompt processing, over the last 5 minutes.")
+panels[-1]["fieldConfig"]["defaults"]["unit"]="suffix: tok/s"
+stat("Requests running",f"sum(llamacpp:requests_processing{J('qwen-coder')})","none",12,cy2,w=6,decimals=0,
+     desc="Requests Qwen3-Coder-Next is processing (4 slots).")
+stat("Requests waiting",f"sum(llamacpp:requests_deferred{J('qwen-coder')})","none",18,cy2,w=6,decimals=0,
+     desc="Requests queued for a free slot. More than 4 at once wait here.",
+     thresholds=[{"color":GOOD,"value":None},{"color":WARN,"value":1}])
+cy2+=4
+ts("Qwen3-Coder-Next token throughput",[(QC("tokens_predicted_total"),"generated"),
+    (QC("prompt_tokens_total"),"prompt (computed)"),
+    (QC("prompt_tokens_cached_total"),"prompt (from cache)")],"suffix: tok/s",0,cy2,
+   desc="Tokens per second Qwen3-Coder-Next generated and read, prompt split into computed vs reused from the slot cache. Empty outside the coder layout.")
+ts("Qwen3-Coder-Next requests",[(f"sum(llamacpp:requests_processing{J('qwen-coder')})","running"),
+    (f"sum(llamacpp:requests_deferred{J('qwen-coder')})","waiting")],"none",12,cy2,decimals=0,
+   desc="Requests in its 4 slots and requests queued for one.")
+
+DV=lambda m,w=RI: LT(m,w,"devstral")
+row("Devstral Small 2 (llama.cpp, devstral layout, card 1)",dy); dy+=1
+stat("Decode speed",f'{DV("tokens_predicted_total","5m")} / {DV("tokens_predicted_seconds_total","5m")}',"none",0,dy,w=6,
+     desc="Average generation speed while Devstral Small 2 was generating, over the last 5 minutes. Empty outside the devstral layout.")
+panels[-1]["fieldConfig"]["defaults"]["unit"]="suffix: tok/s"
+stat("Prompt speed",f'{DV("prompt_tokens_total","5m")} / {DV("prompt_seconds_total","5m")}',"none",6,dy,w=6,decimals=0,
+     desc="Prompt tokens processed per second of prompt processing, over the last 5 minutes.")
+panels[-1]["fieldConfig"]["defaults"]["unit"]="suffix: tok/s"
+stat("Requests running",f"sum(llamacpp:requests_processing{J('devstral')})","none",12,dy,w=6,decimals=0,
+     desc="Requests Devstral Small 2 is processing (4 slots).")
+stat("Requests waiting",f"sum(llamacpp:requests_deferred{J('devstral')})","none",18,dy,w=6,decimals=0,
+     desc="Requests queued for a free slot. More than 4 at once wait here.",
+     thresholds=[{"color":GOOD,"value":None},{"color":WARN,"value":1}])
+dy+=4
+ts("Devstral Small 2 token throughput",[(DV("tokens_predicted_total"),"generated"),
+    (DV("prompt_tokens_total"),"prompt (computed)"),
+    (DV("prompt_tokens_cached_total"),"prompt (from cache)")],"suffix: tok/s",0,dy,
+   desc="Tokens per second Devstral Small 2 generated and read, prompt split into computed vs reused from the slot cache. Empty outside the devstral layout.")
+ts("Devstral Small 2 requests",[(f"sum(llamacpp:requests_processing{J('devstral')})","running"),
+    (f"sum(llamacpp:requests_deferred{J('devstral')})","waiting")],"none",12,dy,decimals=0,
+   desc="Requests in its 4 slots and requests queued for one.")
+
 dash={"title":"Local LLMs on 2x Arc Pro B70","uid":"qwen-vllm","editable":True,"graphTooltip":1,
-      "refresh":"10s","time":{"from":"now-1h","to":"now"},"schemaVersion":41,"tags":["vllm","qwen","gemma","gpt-oss","layout"],"panels":panels,
+      "refresh":"10s","time":{"from":"now-1h","to":"now"},"schemaVersion":41,"tags":["vllm","qwen","gemma","gpt-oss","qwen-coder","devstral","layout"],"panels":panels,
       "timepicker":{"refresh_intervals":["5s","10s","30s","1m","5m"]}}
 json.dump(dash,open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"grafana/dashboards/vllm.json"),"w"),indent=2)
 print(len(panels),"panels")

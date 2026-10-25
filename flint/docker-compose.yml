@@ -1,0 +1,83 @@
+# Flint (Recursive, 39.8B MoE, ~2.5B active, sliding + full attention) on llama.cpp SYCL
+# across both B70s. Only the `flint` GPU layout runs it (`make mode M=flint`). The 42 GB
+# Q8_0 GGUF fits the two cards with nothing on the CPU. ~80 tok/s decode on short prompts,
+# ~41 at 45k tokens (README.md).
+name: flint
+
+services:
+  flint:
+    # llama.cpp b11804 (commit c7fc50941). Flint support landed in b11801 (PR #30928), so
+    # the stack's b11669 can't load it. The only container on a newer build than gpt-oss,
+    # Gemma and qwen-coder.
+    image: ghcr.io/ggml-org/llama.cpp:full-intel@sha256:7bebe3c3eddac49b8f86684cf9ed9caf4e12bd5a9391e15f61ee3f7d306a8041
+    # Fixed name: llama-swap's gpu-layout (../gateway) starts and stops it by name.
+    container_name: flint
+    # llama-swap owns the lifecycle, so `docker compose up` must not start it and
+    # auto-restart must not bring it back next to whatever took its cards.
+    profiles: [managed]
+    restart: "no"
+    # Level Zero lists only the Intel cards, in PCI order; both of them.
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${VIDEO_GID:-39}"   # video; `getent group video render` on your host
+      - "${RENDER_GID:-105}" # render
+    environment:
+      ZE_AFFINITY_MASK: "0,1"
+      ONEAPI_DEVICE_SELECTOR: level_zero:*
+    volumes:
+      - ${MODELS_DIR:-${HOME}/models}:/models:ro
+    # Localhost only: remote access goes through the gateway, which adds API keys.
+    ports:
+      - "127.0.0.1:8008:8000"
+    networks:
+      - default
+      - llm-net
+    entrypoint: ["/app/llama-server"]
+    # Flag and value as separate items: llama.cpp rewrites "_" to "-" in "--flag=value".
+    command: [
+      "--model", "/models/${FLINT_MODEL:-flint-GGUF/flint-Q8_0.gguf}",
+      "--alias", "flint",
+      "--host", "0.0.0.0",
+      "--port", "8000",
+      # --fit places the weights across the cards (as for gpt-oss) instead of
+      # --n-gpu-layers, which turns fitting off. It sizes to the VRAM free at start, which
+      # in the flint layout is both whole cards.
+      "--fit", "on",
+      "--fit-target", "512",
+      "--split-mode", "layer",
+      # The model's full 262144. Only the 14 full-attention layers keep KV for the whole
+      # context (4 KV heads x 128 x 2 = 1024 values a layer, ~15 KiB a token at q8_0, so
+      # ~3.7 GiB at 256k); the 35 sliding layers keep 513 tokens. Set explicitly, so fit
+      # doesn't shrink it: short of VRAM, fit moves weights to system RAM instead (slower;
+      # watch for a big CPU model buffer in the log).
+      "--ctx-size", "262144",
+      "--flash-attn", "on",
+      "--cache-type-k", "q8_0",
+      "--cache-type-v", "q8_0",
+      # Four slots sharing one KV pool: one request can use all 256k.
+      "--parallel", "4",
+      "--kv-unified",
+      "--jinja",
+      # Sampling from the Flint model card (temperature 1.0, top-p 0.95, top-k 20); the
+      # harness sends none, and llama.cpp's defaults (0.8, top-k 40, min-p 0.05) are not
+      # the card's.
+      "--temp", "1.0",
+      "--top-p", "0.95",
+      "--top-k", "20",
+      "--min-p", "0",
+      # Only a DEFAULT for requests that send no max_tokens; a request's own wins. The
+      # model card asks for at least 32768 on hard problems, reasoning included.
+      "--n-predict", "32768",
+      "--metrics",
+    ]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 900s
+
+networks:
+  llm-net:
+    external: true

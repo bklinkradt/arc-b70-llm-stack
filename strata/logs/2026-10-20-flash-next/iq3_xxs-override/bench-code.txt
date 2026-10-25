@@ -1,0 +1,4 @@
+TTFT  0.00s  tokens  920  decode  82.0 tok/s
+TTFT  0.00s  tokens  920  decode  86.9 tok/s
+TTFT  0.00s  tokens  920  decode  86.9 tok/s
+avg decode: 85.2 tok/s

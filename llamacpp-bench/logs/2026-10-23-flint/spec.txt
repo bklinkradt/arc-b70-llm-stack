@@ -1,0 +1,12 @@
+## spec-type none (flint-GGUF/flint-UD-Q4_K_XL.gguf, cards 1)
+run 1: 8192 tok at 78.6 tok/s
+run 2: 1044 tok at 85.2 tok/s
+run 3: 2731 tok at 82.5 tok/s
+## spec-type ngram-mod (flint-GGUF/flint-UD-Q4_K_XL.gguf, cards 1)
+run 1: 3228 tok at 161.2 tok/s drafts 1994/2304 accepted
+run 2: 8192 tok at 93.3 tok/s drafts 1730/2641 accepted
+run 3: 8192 tok at 116.8 tok/s drafts 3868/6667 accepted
+## spec-type ngram-simple (flint-GGUF/flint-UD-Q4_K_XL.gguf, cards 1)
+run 1: 8192 tok at 110.7 tok/s drafts 3768/6762 accepted
+run 2: 5384 tok at 131.7 tok/s drafts 2836/3888 accepted
+run 3: 3991 tok at 138.6 tok/s drafts 2157/2688 accepted

@@ -1,0 +1,5 @@
+0 reused + 54685 read in 31017 ms (1763.1 tok/s), 403 generated in 4951 ms (81.4 tok/s), drafts accepted 284 of 338, 5 checkpoints
+54678 reused + 444 read in 1381 ms (321.4 tok/s), 514 generated in 5731 ms (89.7 tok/s), drafts accepted 380 of 421, 6 checkpoints
+55637 reused + 26 read in 236 ms (110.2 tok/s), 700 generated in 8568 ms (81.7 tok/s), drafts accepted 486 of 596, 6 checkpoints
+55656 reused + 736 read in 1689 ms (435.8 tok/s), 64 generated in 772 ms (82.9 tok/s), drafts accepted 45 of 57, 6 checkpoints
+56455 reused + 35 read in 292 ms (120.0 tok/s), 132 generated in 2078 ms (63.5 tok/s), drafts accepted 76 of 124, 6 checkpoints

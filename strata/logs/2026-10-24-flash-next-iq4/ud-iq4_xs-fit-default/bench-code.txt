@@ -1,0 +1,4 @@
+TTFT  0.00s  tokens 1007  decode  85.9 tok/s
+TTFT  0.00s  tokens 1007  decode  92.4 tok/s
+TTFT  0.00s  tokens 1007  decode  92.6 tok/s
+avg decode: 90.3 tok/s

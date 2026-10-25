@@ -1,0 +1,50 @@
+loading the model (the first start takes a minute or two) ...
+[strata] layer split across GPUs [0, 1] (25)
+[strata] starting the engine: reading the model's weights ...
+[strata] streaming the experts from the model files into the GPU's memory (and a pinned RAM mirror for what does not fit); the first start takes a few minutes ...
+[strata] filling the GPU's expert cache (12696 experts, 28.46 GiB of VRAM) ...
+ready: http://127.0.0.1:8091/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 131072 tokens)
+       open http://127.0.0.1:8091/ in a browser to chat; close this window to stop the model
+[strata] reading the prompt: 4,096 of 54,685 tokens, 3 s so far
+[strata] reading the prompt: 8,192 of 54,685 tokens, 5 s so far
+[strata] reading the prompt: 12,288 of 54,685 tokens, 7 s so far
+[strata] reading the prompt: 16,384 of 54,685 tokens, 9 s so far
+[strata] reading the prompt: 20,480 of 54,685 tokens, 10 s so far
+[strata] reading the prompt: 24,576 of 54,685 tokens, 12 s so far
+[strata] reading the prompt: 28,672 of 54,685 tokens, 14 s so far
+[strata] reading the prompt: 32,768 of 54,685 tokens, 16 s so far
+[strata] reading the prompt: 36,864 of 54,685 tokens, 18 s so far
+[strata] reading the prompt: 40,960 of 54,685 tokens, 20 s so far
+[strata] reading the prompt: 45,056 of 54,685 tokens, 22 s so far
+[strata] reading the prompt: 49,152 of 54,685 tokens, 25 s so far
+[strata] reading the prompt: 53,248 of 54,685 tokens, 27 s so far
+[strata] reading the prompt: 54,639 of 54,685 tokens, 28 s so far
+[strata] answering: 1 of max 700 tokens, 279620.3 tok/s, 29 s
+[strata] answering: 86 of max 700 tokens, 82.8 tok/s, 30 s
+[strata] answering: 170 of max 700 tokens, 82.1 tok/s, 31 s
+[strata] answering: 265 of max 700 tokens, 85.4 tok/s, 32 s
+[strata] answering: 351 of max 700 tokens, 85.0 tok/s, 33 s
+[strata] done: 416 tokens in 34 s (83.8 tok/s) (stop, cancel=False), expert cache 99.9% hit
+[strata] answering: 80 of max 700 tokens, 115.5 tok/s, 1 s
+[strata] answering: 172 of max 700 tokens, 100.7 tok/s, 2 s
+[strata] answering: 266 of max 700 tokens, 98.1 tok/s, 3 s
+[strata] answering: 385 of max 700 tokens, 103.0 tok/s, 4 s
+[strata] answering: 499 of max 700 tokens, 105.0 tok/s, 5 s
+[strata] done: 511 tokens in 5 s (105.3 tok/s) (stop, cancel=False), expert cache 99.9% hit
+[strata] answering: 58 of max 700 tokens, 76.7 tok/s, 1 s
+[strata] answering: 142 of max 700 tokens, 80.6 tok/s, 2 s
+[strata] answering: 221 of max 700 tokens, 79.1 tok/s, 3 s
+[strata] answering: 304 of max 700 tokens, 80.1 tok/s, 4 s
+[strata] answering: 391 of max 700 tokens, 81.1 tok/s, 5 s
+[strata] answering: 484 of max 700 tokens, 82.8 tok/s, 6 s
+[strata] answering: 566 of max 700 tokens, 82.7 tok/s, 7 s
+[strata] answering: 641 of max 700 tokens, 81.3 tok/s, 8 s
+[strata] done: 700 tokens in 9 s (82.7 tok/s) (length, cancel=False), expert cache 100.0% hit
+[strata] answering: 60 of max 700 tokens, 83.4 tok/s, 1 s
+[strata] done: 64 tokens in 1 s (83.2 tok/s) (stop, cancel=False), expert cache 100.0% hit
+[strata] answering: 54 of max 700 tokens, 75.4 tok/s, 1 s
+[strata] answering: 122 of max 700 tokens, 69.9 tok/s, 2 s
+[strata] done: 183 tokens in 3 s (71.4 tok/s) (stop, cancel=False), expert cache 100.0% hit
+
+[strata] stopping (Ctrl+C again to end the engine at once) ...
+[strata] stopped

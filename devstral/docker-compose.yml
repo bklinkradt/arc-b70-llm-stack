@@ -1,0 +1,86 @@
+# Devstral Small 2 24B Instruct 2512 (Mistral, dense, Q4_K_M GGUF by Unsloth) on
+# llama.cpp SYCL on the second B70. Only the `devstral` GPU layout runs it
+# (`make mode M=devstral`): Devstral on card 1, Qwen3.8-27B on card 0, so the critic and
+# the spec check (lan-strong) stay served while it writes. A writing-model trial for the
+# agentic harness (its H-114 AC8(b)); context and speed are not measured yet (README.md).
+name: devstral
+
+services:
+  devstral:
+    # llama.cpp b11669 (commit 620d2225c), oneAPI 2026.1: the build gemma, gpt-oss and
+    # qwen-coder use.
+    image: ghcr.io/ggml-org/llama.cpp:full-intel@sha256:9ddf4bfc321a20226f831891fc9b40610f11a9a50e5171b876b1e608493babee
+    # Fixed name: llama-swap's gpu-layout (../gateway) starts and stops it by name.
+    container_name: devstral
+    # llama-swap owns the lifecycle, so `docker compose up` must not start it and
+    # auto-restart must not bring it back next to whatever took its card.
+    profiles: [managed]
+    restart: "no"
+    # Level Zero lists only the Intel cards, in PCI order; ZE_AFFINITY_MASK picks card 1
+    # (PCI 08:00.0), as for ../gemma.
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${VIDEO_GID:-39}"   # video; `getent group video render` on your host
+      - "${RENDER_GID:-105}" # render
+    environment:
+      ZE_AFFINITY_MASK: "1"
+      ONEAPI_DEVICE_SELECTOR: level_zero:*
+    volumes:
+      - ${MODELS_DIR:-${HOME}/models}:/models:ro
+      - ./chat_template.jinja:/templates/chat_template.jinja:ro
+    # Localhost only: remote access goes through the gateway, which adds API keys.
+    ports:
+      - "127.0.0.1:8006:8000"
+    networks:
+      - default
+      - llm-net
+    entrypoint: ["/app/llama-server"]
+    # Flag and value as separate items: llama.cpp rewrites "_" to "-" in "--flag=value".
+    command: [
+      "--model", "/models/${DEVSTRAL_MODEL:-Devstral-Small-2-24B-GGUF/Devstral-Small-2-24B-Instruct-2512-Q4_K_M.gguf}",
+      "--alias", "Devstral-Small-2",
+      "--host", "0.0.0.0",
+      "--port", "8000",
+      "--n-gpu-layers", "999",
+      # 128k of the model's 384k. Per token the KV cache is 40 layers x 8 KV heads x 128 x 2
+      # (K and V) = 81920 values, 85 KiB at q8_0 (34 bytes per 32), so 131072 tokens take
+      # 10.6 GiB. With 13.3 GiB of weights and ~1-2 GiB of compute buffer that is ~26 of
+      # the card's 32 GB. Not measured yet: watch the log for an allocation failure at warm-up.
+      "--ctx-size", "131072",
+      "--flash-attn", "on",
+      "--cache-type-k", "q8_0",
+      "--cache-type-v", "q8_0",
+      # Four slots sharing one KV pool: one request can use all 128k.
+      "--parallel", "4",
+      "--kv-unified",
+      # The chat template embedded in the GGUF (Unsloth's copy of Mistral's), not a patched
+      # one: it raises on a second system message or any role other than user, assistant
+      # and tool (gemma/README.md), and the harness sends one system message. If the probe
+      # (agentic harness scripts/probe_tool_calls.py) shows it failing, add
+      # --chat-template-file with a patched copy.
+      "--jinja",
+      # The GGUF's template (Mistral's, via Unsloth) minus its role-alternation check
+      # (devstral/chat_template.jinja): the harness's re-asks (user -> tool calls -> user)
+      # tripped it with a 500 on every test-writer attempt (harness bench-devstral #60r2).
+      "--chat-template-file", "/templates/chat_template.jinja",
+      # Sampling from the Devstral Small 2 model card (mistralai/Devstral-Small-2-24B-
+      # Instruct-2512 on Hugging Face): temperature 0.15. The harness sends none, so this
+      # applies. Everything else stays at llama.cpp's defaults.
+      "--temp", "0.15",
+      # Only a DEFAULT for requests that send no max_tokens: a request's own max_tokens wins
+      # (measured 2026-10-18: a harness request with max_tokens 32768 got a 14833-token
+      # answer from devstral). The harness's cap is model_policy.max_output_tokens.
+      "--n-predict", "8192",
+      "--metrics",
+    ]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 600s
+
+networks:
+  llm-net:
+    external: true

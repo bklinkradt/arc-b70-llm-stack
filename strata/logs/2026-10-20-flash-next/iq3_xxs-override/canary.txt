@@ -1,0 +1,7 @@
+== canary (expect 14 and 30), 3 each
+range(4): 30
+range(4): 30
+range(4): 30
+range(5): 30
+range(5): 30
+range(5): 30

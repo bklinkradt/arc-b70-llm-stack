@@ -1,0 +1,4 @@
+TTFT  0.00s  tokens 1024  decode  83.1 tok/s
+TTFT  0.00s  tokens 1024  decode  89.7 tok/s
+TTFT  0.00s  tokens 1024  decode  88.4 tok/s
+avg decode: 87.1 tok/s

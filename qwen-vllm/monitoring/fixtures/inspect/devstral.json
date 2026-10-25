@@ -1,0 +1,93 @@
+{
+    "Name": "/devstral",
+    "State": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "ExitCode": 0,
+        "Health": {
+            "Status": "unhealthy"
+        }
+    },
+    "Path": "/app/llama-server",
+    "Args": [
+        "--model",
+        "/models/Devstral-Small-2-24B-GGUF/Devstral-Small-2-24B-Instruct-2512-Q4_K_M.gguf",
+        "--alias",
+        "Devstral-Small-2",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--n-gpu-layers",
+        "999",
+        "--ctx-size",
+        "131072",
+        "--flash-attn",
+        "on",
+        "--cache-type-k",
+        "q8_0",
+        "--cache-type-v",
+        "q8_0",
+        "--parallel",
+        "4",
+        "--kv-unified",
+        "--jinja",
+        "--metrics",
+        "--temp",
+        "0.15",
+        "--n-predict",
+        "8192"
+    ],
+    "Config": {
+        "Image": "ghcr.io/ggml-org/llama.cpp:full-intel@sha256:9ddf4bfc321a20226f831891fc9b40610f11a9a50e5171b876b1e608493babee",
+        "Entrypoint": [
+            "/app/llama-server"
+        ],
+        "Cmd": [
+            "--model",
+            "/models/Devstral-Small-2-24B-GGUF/Devstral-Small-2-24B-Instruct-2512-Q4_K_M.gguf",
+            "--alias",
+            "Devstral-Small-2",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "8000",
+            "--n-gpu-layers",
+            "999",
+            "--ctx-size",
+            "131072",
+            "--flash-attn",
+            "on",
+            "--cache-type-k",
+            "q8_0",
+            "--cache-type-v",
+            "q8_0",
+            "--parallel",
+            "4",
+            "--kv-unified",
+            "--jinja",
+            "--metrics",
+            "--temp",
+            "0.15",
+            "--n-predict",
+            "8192"
+        ],
+        "Env": [
+            "ZE_AFFINITY_MASK=1",
+            "ONEAPI_DEVICE_SELECTOR=level_zero:*"
+        ]
+    },
+    "HostConfig": {
+        "Devices": [
+            {
+                "PathOnHost": "/dev/dri",
+                "PathInContainer": "/dev/dri",
+                "CgroupPermissions": "rwm"
+            }
+        ]
+    }
+}

@@ -58,6 +58,13 @@ services:
       "--parallel", "4",
       "--kv-unified",
       "--jinja",
+      # OpenAI's recommended sampling for gpt-oss (temperature 1.0, top-p 1.0); llama.cpp's
+      # defaults (0.8, top-k 40, min-p 0.05) are not the model card's. Set before the H-114
+      # AC7 writing trial: Qwen3-Coder-Next ran away to the output cap on default sampling.
+      "--temp", "1.0",
+      "--top-p", "1.0",
+      "--top-k", "0",
+      "--min-p", "0",
       "--metrics",
     ]
     healthcheck:

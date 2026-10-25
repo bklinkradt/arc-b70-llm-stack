@@ -1,0 +1,7 @@
+round 1: prompt 54685 tok  out 393 tok    31s  ok
+round 2: prompt 55112 tok  out 408 tok     4s  ok
+round 3: prompt 55547 tok  out 700 tok     9s  ok
+round 4: prompt 56276 tok  out 140 tok     3s  ok
+round 5: prompt 56450 tok  out 128 tok     2s  ok
+corrupted rounds: 0/5
+repro exit 0

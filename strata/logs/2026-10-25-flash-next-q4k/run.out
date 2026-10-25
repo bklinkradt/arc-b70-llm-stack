@@ -1,0 +1,29 @@
+env: {"ONEAPI_DEVICE_SELECTOR": "level_zero:*", "STRATA_STAGE_TRIM": "1", "STRATA_STAGER_THREADS": "12", "STRATA_VERIFY_NO_HOST": "0", "STRATA_VERIFY_DEVICE_PLAN": "0"}
+[07:05:53] start ud-q4_k_xl-trial default on :8091
+[07:06:23] up as qwen3.8-flash-next-unsloth-ud-q4_k_xl
+== canary (expect 14 and 30), 3 each
+range(4): 30
+range(4): 30
+range(4): 30
+range(5): 30
+range(5): 30
+range(5): 30
+== bench code
+TTFT  0.00s  tokens  791  decode  78.2 tok/s
+TTFT  0.00s  tokens  761  decode  93.4 tok/s
+TTFT  0.00s  tokens 1024  decode  93.1 tok/s
+avg decode: 88.2 tok/s
+== bench prose
+TTFT  0.00s  tokens  785  decode  67.5 tok/s
+TTFT  0.00s  tokens  788  decode  68.8 tok/s
+TTFT  0.00s  tokens  802  decode  69.6 tok/s
+avg decode: 68.6 tok/s
+== repro (5 rounds, ~21k-token prompts)
+repro exit 1
+round 4: prompt 56211 tok  out  72 tok     3s  CORRUPT
+   tail: 'ass ImageGenerator:\n    """Client for an HTTP /generateImage endpoint with retries and exponential backoff."""\n\n    def __init__(self, base_url: str, api_key: str, timeout: int = 300, max_retries: int'
+round 5: prompt 56317 tok  out 176 tok     3s  ok
+corrupted rounds: 1/5
+repro exit 1
+xe kernel errors: 0
+[07:08:25] done ud-q4_k_xl-trial default -> ~/code/local-serve/strata/logs/2026-10-25-flash-next-q4k/ud-q4_k_xl-trial-default

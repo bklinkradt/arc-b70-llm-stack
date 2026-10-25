@@ -1,0 +1,38 @@
+loading the model (the first start takes a minute or two) ...
+[strata] layer split across GPUs [0, 1] (auto)
+[strata] starting the engine: reading the model's weights ...
+[strata] streaming the experts from the model files into the GPU's memory (and a pinned RAM mirror for what does not fit); the first start takes a few minutes ...
+[strata] filling the GPU's expert cache (11110 experts, 24.95 GiB of VRAM) ...
+Traceback (most recent call last):
+  File "~/strata-work/Strata/sycl/serve/server_intel.py", line 314, in <module>
+    sys.exit(S.main())
+             ~~~~~~^^
+  File "~/strata-work/Strata/serve/server.py", line 6933, in main
+    engine = StrataEngine(exe, engine_args(cfg) + (effort_end or []), cwd=cfg.get("cwd"), log=cfg.get("log"),
+                          env=env, lazy=lazy)
+  File "~/strata-work/Strata/serve/server.py", line 912, in __init__
+    raise EngineDied(why + (f" (see {log})" if log else "") + note +
+                     start_failure_hint(log, log_start) + tail)
+serve.server.EngineDied: the engine exited before it was ready (see ~/strata-work/Strata/strata-unsloth-ud-iq4_xs.log)
+the engine process ended: exit code 2
+the engine log's last lines:
+  strata: STRATA_Q6_PLANAR: the output head (248320 x 2560) is stored as 16-byte-aligned planes (same bytes)
+  strata generate: layer split: CUDA1 holds its weights, session [23, 48) and the head; 28.44 GiB free
+  strata mtp: draft layer loaded, 835 MiB of VRAM (experts 675, dense 111), files read in 0.13 s (5916 MiB/s)
+  strata generate: GPU 0: Intel(R) Arc(TM) Pro B70 Graphics, compute capability 20.2
+  strata generate: experts streamed from the GGUF on demand (--stream-experts): no host arena; every expert must fit the VRAM cache
+  strata generate: 11 pool workers on logical processors 1,2,3,4,5,6,7,8,9,10,11, the host thread on 0 (draining too) (--host-core first)
+  strata generate: expert cache auto: 26.96 GiB free, 2048 MiB reserved (+0 MiB for the draft head) -> 7696 slots
+  strata generate: expert cache 11110 slots, 24.95 GiB of VRAM; policy is
+  strata generate: the GPU computes the experts in the cache; it rounds differently from the CPU,
+                   so a reply can differ slightly from a run without the cache (same quality:
+                   bench/results/2026-09-27-cache-parity).
+                   PROFILE, ranked by routing frequency, no eviction.
+  strata generate: profile fill: 24.95 GiB in 1.4 s (18.52 GB/s, pipelined)
+  strata generate: pre-filled 11110 of 11110 slots from the profile in 1.4 s (18524 MB/s); slot 0 verified
+  strata generate: 666 of 666 experts missing from VRAM (+ 0 in the prompt loan's slots) mirrored in pinned host memory (1.54 GiB, 0.1 s); the GPU reads them over PCIe
+  strata generate: adaptive swaps off: with STRATA_VERIFY_NO_HOST an expert they move out of VRAM would be neither there nor mirrored
+  strata generate: layer split, CUDA1: 27.62 GiB free of 31.89, room for experts 25.53 GiB
+  strata generate: layer split: CUDA1 runs layers 23-47, expert cache 11304 slots (25.53 GiB), 11304 of its 12800 profiled pairs; slot 0 verified
+  strata generate: layer split: CUDA0 runs layers 0-22
+  strata generate: REFUSED: 1496 experts of the later layer-split stages are neither in VRAM nor mirrored (the host mirror covers the first stage only); with STRATA_VERIFY_NO_HOST the device plan cannot run them and the card is lost at the first verify window - set STRATA_STAGE_TRIM=1 (with --layer-split N) to free each card's duplicate dense weights, lower --max-context or --vram-reserve-mib, or unset STRATA_VERIFY_NO_HOST

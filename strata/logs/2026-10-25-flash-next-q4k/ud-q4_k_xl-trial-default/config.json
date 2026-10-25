@@ -1,0 +1,53 @@
+{
+ "exe": "~/strata-work/Strata/sycl/serve/strata-sycl.sh",
+ "args": [
+  "--pack",
+  "/work/Strata-data/packs/unsloth-ud-q4_k_xl",
+  "--native",
+  "/work/Strata-data/models/unsloth-UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf",
+  "--expert-profile",
+  "/work/Strata/data/expert-profile-sycl.bin",
+  "--expert-cache",
+  "auto",
+  "--spec",
+  "4",
+  "--spec-min-p",
+  "0.5",
+  "--mtp",
+  "/work/Strata-data/mtp/rt",
+  "--max-context",
+  "131072",
+  "--kv",
+  "int8",
+  "--resident-budget-gib",
+  "24",
+  "--kv-resident",
+  "32768",
+  "--vram-reserve-mib",
+  "512",
+  "--prefill",
+  "4096"
+ ],
+ "cwd": "~/strata-work/Strata",
+ "tokenizer": "~/strata-work/Strata-data/packs/unsloth-ud-q4_k_xl/tokenizer",
+ "model_name": "qwen3.8-flash-next-unsloth-ud-q4_k_xl",
+ "log": "~/strata-work/Strata/strata-unsloth-ud-q4_k_xl-trial.log",
+ "port": 8091,
+ "backend": "sycl",
+ "gpu": [
+  0,
+  1
+ ],
+ "gpus_asked": true,
+ "layer_split": "25",
+ "open_browser": false,
+ "sycl_root": "~/strata-work",
+ "env": {
+  "ONEAPI_DEVICE_SELECTOR": "level_zero:*",
+  "STRATA_STAGE_TRIM": "1",
+  "STRATA_STAGER_THREADS": "12",
+  "STRATA_VERIFY_NO_HOST": "0",
+  "STRATA_VERIFY_DEVICE_PLAN": "0"
+ },
+ "host": "127.0.0.1"
+}

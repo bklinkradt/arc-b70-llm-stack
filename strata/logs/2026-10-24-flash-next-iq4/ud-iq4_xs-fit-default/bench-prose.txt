@@ -1,0 +1,4 @@
+TTFT  0.00s  tokens  769  decode  69.0 tok/s
+TTFT  0.00s  tokens  769  decode  70.4 tok/s
+TTFT  0.00s  tokens  769  decode  70.4 tok/s
+avg decode: 69.9 tok/s

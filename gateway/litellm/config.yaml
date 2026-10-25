@@ -52,6 +52,63 @@ model_list:
       supports_function_calling: true
       supports_reasoning: true
 
+  - model_name: Qwen3-Coder-Next
+    litellm_params:
+      model: openai/Qwen3-Coder-Next
+      api_base: http://qwen-coder:8000/v1
+      api_key: none  # llama.cpp runs without a key behind the gateway
+      # Only the coder layout runs it. Speed not measured yet; same timeouts as gpt-oss.
+      timeout: 1800
+      stream_timeout: 1800
+    model_info:
+      mode: chat
+      max_input_tokens: 131072
+      supports_function_calling: true
+      supports_reasoning: false
+
+  - model_name: Devstral-Small-2
+    litellm_params:
+      model: openai/Devstral-Small-2
+      api_base: http://devstral:8000/v1
+      api_key: none  # llama.cpp runs without a key behind the gateway
+      # Only the devstral layout runs it. Speed not measured yet; same timeouts as gpt-oss.
+      timeout: 1800
+      stream_timeout: 1800
+    model_info:
+      mode: chat
+      max_input_tokens: 131072
+      supports_function_calling: true
+      supports_reasoning: false
+
+  - model_name: Qwen3.8-Flash-Next
+    litellm_params:
+      model: openai/Qwen3.8-Flash-Next
+      api_base: http://flash-next:8000/v1
+      api_key: none  # Strata runs without a key behind the gateway
+      # Only the flash layout runs it. One request at a time: concurrent ones queue in
+      # Strata, and their wait counts against this timeout.
+      timeout: 1800
+      stream_timeout: 1800
+    model_info:
+      mode: chat
+      max_input_tokens: 131072
+      supports_function_calling: true
+      supports_reasoning: true
+
+  - model_name: flint
+    litellm_params:
+      model: openai/flint
+      api_base: http://flint:8000/v1
+      api_key: none  # llama.cpp runs without a key behind the gateway
+      # Only the flint layout runs it. Same timeouts as gpt-oss.
+      timeout: 1800
+      stream_timeout: 1800
+    model_info:
+      mode: chat
+      max_input_tokens: 262144
+      supports_function_calling: true
+      supports_reasoning: true
+
   - model_name: qwen-image
     litellm_params:
       model: openai/qwen-image

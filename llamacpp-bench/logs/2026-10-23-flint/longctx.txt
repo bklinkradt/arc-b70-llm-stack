@@ -1,0 +1,41 @@
+## q8-sycl-2cards
+  29637 tok rep 1:   36.9s finish=stop completion=370 correct=True prefill=1017 decode=47.9 answer='ORCHID-7314'
+  29637 tok rep 2:    4.2s finish=stop completion=208 correct=True prefill=38 decode=49.5 answer='ORCHID-7314'
+  58269 tok rep 1:   84.4s finish=stop completion=129 correct=True prefill=721 decode=38.1 answer='ORCHID-7314'
+  58269 tok rep 2:    3.4s finish=stop completion=126 correct=True prefill=27 decode=38.1 answer='ORCHID-7314'
+  85433 tok rep 1:  157.9s finish=stop completion=186 correct=True prefill=563 decode=31.2 answer='ORCHID-7314'
+  85433 tok rep 2:    3.5s finish=stop completion=105 correct=True prefill=21 decode=31.2 answer='ORCHID-7314'
+  86711 tok rep 1:  162.5s finish=stop completion=192 correct=True prefill=555 decode=31.2 answer='ORCHID-7314'
+  86711 tok rep 2:   12.9s finish=stop completion=398 correct=True prefill=21 decode=31.2 answer='ORCHID-7314'
+## q4k-sycl-card1
+  29637 tok rep 1:   36.6s finish=stop completion=158 correct=True prefill=884 decode=52.1 answer='ORCHID-7314'
+  29637 tok rep 2:   11.3s finish=stop completion=584 correct=True prefill=39 decode=52.1 answer='ORCHID-7314'
+  58269 tok rep 1:   95.4s finish=stop completion=106 correct=True prefill=629 decode=39.2 answer='ORCHID-7314'
+  58269 tok rep 2:   13.3s finish=stop completion=517 correct=True prefill=29 decode=39.1 answer='ORCHID-7314'
+  85433 tok rep 1:  182.8s finish=stop completion=316 correct=True prefill=494 decode=31.8 answer='ORCHID-7314'
+  85433 tok rep 2:    5.7s finish=stop completion=178 correct=True prefill=23 decode=31.8 answer='ORCHID-7314'
+  86711 tok rep 1:  181.4s finish=stop completion=128 correct=True prefill=489 decode=31.5 answer='ORCHID-7314'
+  86711 tok rep 2:    8.9s finish=stop completion=276 correct=True prefill=20 decode=31.6 answer='ORCHID-7314'
+# rerun 2026-10-23 with the repo + Python stdlib corpus (1.5 MB), up to 120k tokens
+## q8-sycl-2cards
+  92972 tok rep 1:  180.5s finish=stop completion=144 correct=True prefill=530 decode=28.3 answer='ORCHID-7314'
+  92972 tok rep 2:    3.7s finish=stop completion=106 correct=True prefill=21 decode=29.7 answer='ORCHID-7314'
+ 106572 tok rep 1:  231.0s finish=stop completion=232 correct=True prefill=479 decode=27.5 answer='ORCHID-7314'
+ 106572 tok rep 2:    3.2s finish=stop completion=84 correct=True prefill=18 decode=27.4 answer='ORCHID-7314'
+## q4k-sycl-card1
+  92972 tok rep 1:  204.2s finish=stop completion=157 correct=True prefill=467 decode=30.3 answer='ORCHID-7314'
+  92972 tok rep 2:    6.6s finish=stop completion=197 correct=True prefill=21 decode=30.3 answer='ORCHID-7314'
+ 106572 tok rep 1:  256.6s finish=stop completion=130 correct=True prefill=423 decode=27.8 answer='ORCHID-7314'
+ 106572 tok rep 2:    7.0s finish=stop completion=192 correct=True prefill=19 decode=27.9 answer='ORCHID-7314'
+## q4k-vulkan-card1
+  29685 tok rep 1:   67.7s finish=stop completion=197 correct=True prefill=482 decode=32.4 answer='ORCHID-7314'
+  29685 tok rep 2:    5.4s finish=stop completion=181 correct=True prefill=23 decode=33.6 answer='ORCHID-7314'
+  58338 tok rep 1:  207.6s finish=stop completion=249 correct=True prefill=297 decode=22.4 answer='ORCHID-7314'
+  58338 tok rep 2:   12.7s finish=stop completion=283 correct=True prefill=17 decode=22.4 answer='ORCHID-7314'
+  85511 tok rep 1:  431.9s finish=stop completion=586 correct=True prefill=215 decode=17.1 answer='ORCHID-7314'
+  85511 tok rep 2:   13.3s finish=stop completion=225 correct=True prefill=13 decode=17.0 answer='ORCHID-7314'
+ 106572 tok rep 1:  671.8s finish=stop completion=1033 correct=True prefill=178 decode=14.4 answer='ORCHID-7314'
+ 106572 tok rep 2:   72.0s finish=stop completion=1033 correct=True prefill=16 decode=14.4 answer='ORCHID-7314'
+## perplexity, UD-Q4_K_XL card 1: 16 x 4096 vs 1 x 65536 of the same text
+SYCL   c=4096: 0.31.876.149 I perplexity: 3.27 seconds per pass - ETA [1]26.2301,[2]15.9588,[3]17.2860,[4]13.6029,[5]13.5350,[6]13.0326,[7]11.8825,[8]11.5769,[9]11.3102,[10]11.1719,[11]11.6585,[12]11.2008,[13]10.9667,[14]10.8079,[15]10.0173,1.17.779.980 I Final estimate: PPL = 9.7788 +/- 0.19064
+SYCL   c=65536: 2.23.466.548 I Final estimate: PPL = 8.7888 +/- 0.17939

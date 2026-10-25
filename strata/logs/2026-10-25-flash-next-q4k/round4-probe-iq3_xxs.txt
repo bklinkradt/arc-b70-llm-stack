@@ -1,0 +1,9 @@
+sample 1:  58 tok finish=stop EARLY/CORRUPT  tail='Api-Key header, with retries."""\n\n    def __init__(self, base_url: str, api_key:'
+sample 2: 126 tok finish=stop ok
+sample 3:  67 tok finish=stop EARLY/CORRUPT  tail='off."""\n\n    def __init__(self, base_url: str, api_key: str, timeout: int = 300)'
+sample 4:  60 tok finish=stop EARLY/CORRUPT  tail='t with retries and exponential backoff."""\n\n    RETRYABLE_CODES = {429, 500, 502'
+sample 5: 154 tok finish=stop ok
+sample 6:  61 tok finish=stop EARLY/CORRUPT  tail='int."""\n\n    def __init__(self, base_url: str, api_key: str, timeout: int = 300)'
+sample 7: 116 tok finish=stop ok
+sample 8: 138 tok finish=stop ok
+round-4 early stops: 4/8

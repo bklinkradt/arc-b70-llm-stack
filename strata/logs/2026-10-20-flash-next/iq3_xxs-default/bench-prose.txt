@@ -1,0 +1,4 @@
+TTFT  0.00s  tokens  774  decode  66.4 tok/s
+TTFT  0.00s  tokens  774  decode  67.7 tok/s
+TTFT  0.00s  tokens  774  decode  67.7 tok/s
+avg decode: 67.3 tok/s

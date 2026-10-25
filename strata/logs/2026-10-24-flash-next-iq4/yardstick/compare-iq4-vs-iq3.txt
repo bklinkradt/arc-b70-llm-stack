@@ -1,0 +1,8 @@
+reference: ../qq/ud-iq4_xs.tsv
+run                                      segment         pos    top1       KL   KL p99     PPL PPL ref
+iq3_xxs.tsv                              code            999  90.59%  0.01586      nan  26.816  25.469
+iq3_xxs.tsv                              docs            999  90.49%  0.01598      nan 275.061 275.415
+iq3_xxs.tsv                              english         999  83.18%  0.01901      nan 641.054 618.725
+iq3_xxs.tsv                              multilingual    999  88.89%  0.02013      nan 118.593 112.976
+iq3_xxs.tsv                              agent           999  81.98%  0.03575      nan 137.409 139.736
+iq3_xxs.tsv                              all            4995  87.03%  0.02135   0.0908 150.439 146.946

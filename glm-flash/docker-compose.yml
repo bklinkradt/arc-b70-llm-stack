@@ -1,0 +1,73 @@
+# GLM-5.3-Flash (Z.ai, MoE 288 experts / 8 active, architecture glm5-next: hybrid KDA linear
+# attention + MLA with a sparse indexer) UD-IQ3_XXS GGUF by Unsloth on llama.cpp SYCL across
+# both B70s. The weights (~120 GB) do not fit in 64 GB of VRAM: --fit keeps attention, the
+# shared experts and as many routed experts as fit on the cards, and the CPU computes the
+# rest from system RAM. Only the `glm` GPU layout runs it (`make mode M=glm`), which stops
+# Qwen3.8-27B. Measured in README.md.
+name: glm-flash
+
+services:
+  glm-flash:
+    # llama.cpp b13499, oneAPI build: it knows glm5-next.
+    image: ghcr.io/ggml-org/llama.cpp:full-intel-b13499@sha256:c86fe0baa9eca2a2bf2dad4e55c4b58e17a772c47951e6716465afd1487efa0a
+    container_name: glm-flash
+    profiles: [managed]
+    restart: "no"
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${VIDEO_GID:-39}"
+      - "${RENDER_GID:-105}"
+    environment:
+      ZE_AFFINITY_MASK: "0,1"
+      ONEAPI_DEVICE_SELECTOR: level_zero:*
+    volumes:
+      - ${MODELS_DIR:-${HOME}/models}:/models:ro
+    ports:
+      - "127.0.0.1:8013:8000"
+    networks:
+      - default
+      - llm-net
+    entrypoint: ["/app/llama-server"]
+    command: [
+      # The first of four shards; llama.cpp finds the others next to it.
+      "--model", "/models/${GLM_MODEL:-GLM-5.3-Flash-GGUF/UD-IQ3_XXS/GLM-5.3-Flash-UD-IQ3_XXS-00001-of-00004.gguf}",
+      "--alias", "GLM-5.3-Flash",
+      "--host", "0.0.0.0",
+      "--port", "8000",
+      # --fit moves routed experts to the CPU until the rest fits; the CPU part stays
+      # memory-mapped from the page cache.
+      "--fit", "on",
+      "--fit-target", "1024",
+      "--split-mode", "layer",
+      "--ctx-size", "${GLM_CTX:-131072}",
+      "--flash-attn", "on",
+      "--cache-type-k", "q8_0",
+      "--cache-type-v", "q8_0",
+      "--parallel", "1",
+      # Prefill sends the CPU-held experts to the cards once per micro-batch, so a
+      # larger one moves less per token.
+      "--batch-size", "${GLM_UBATCH:-2048}",
+      "--ubatch-size", "${GLM_UBATCH:-2048}",
+      # The CPU-held experts stay memory-mapped, so the kernel can drop them under memory
+      # pressure. GLM_LOAD=none reads them into RAM instead (llama.cpp's advice), which
+      # left ~1.5 GB of 91 free after a 56k-token prompt (README.md).
+      "--load-mode", "${GLM_LOAD:-auto}",
+      "--jinja",
+      # Sampling from the GGUF (Z.ai's card). Reasoning effort is a request parameter
+      # (reasoning_effort or chat_template_kwargs.reasoning_effort: low/high, else max).
+      "--temp", "1.0",
+      "--top-p", "0.95",
+      "--n-predict", "8192",
+      "--metrics",
+    ]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 1800s
+
+networks:
+  llm-net:
+    external: true

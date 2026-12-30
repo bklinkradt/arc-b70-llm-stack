@@ -1,0 +1,43 @@
+{
+  "Name": "/flash-next",
+  "State": {
+    "Status": "exited",
+    "Running": false,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "ExitCode": 137,
+    "Health": {
+      "Status": "unhealthy"
+    }
+  },
+  "Path": "/bin/bash",
+  "Args": [
+    "-lc",
+    "cd /work/Strata && exec python3 sycl/serve/server_intel.py --engine strata --config /config/strata.json --port 8000"
+  ],
+  "Config": {
+    "Image": "local-serve/flash-next",
+    "Entrypoint": [
+      "/bin/bash",
+      "-lc"
+    ],
+    "Cmd": [
+      "cd /work/Strata && exec python3 sycl/serve/server_intel.py --engine strata --config /config/strata.json --port 8000"
+    ],
+    "Env": [
+      "ZE_AFFINITY_MASK=0,1",
+      "ONEAPI_DEVICE_SELECTOR=level_zero:0"
+    ]
+  },
+  "HostConfig": {
+    "Devices": [
+      {
+        "PathOnHost": "/dev/dri",
+        "PathInContainer": "/dev/dri",
+        "CgroupPermissions": "rwm"
+      }
+    ]
+  }
+}

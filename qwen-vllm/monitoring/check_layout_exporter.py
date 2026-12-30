@@ -114,6 +114,13 @@ def main():
         print(f"ok  {desc}" if not any(f.startswith(desc + ":") for f in failures) else f"FAIL {desc}")
         return text, s
 
+    def targets():
+        """/targets as {container: (target, labels)}, read right after the last scrape."""
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/targets", timeout=5) as r:
+            assert r.headers.get_content_type() == "application/json"
+            groups = json.load(r)
+        return {g["labels"]["container"]: (g["targets"], g["labels"]) for g in groups}
+
     def eff(s):
         (lb, v), = find(s, "local_serve_effective_layout")
         return lb["layout"], lb["configured"], v
@@ -228,6 +235,25 @@ def main():
             ("errors counted", find(s, "local_serve_inspect_errors_total", container="gemma")[0][1] > 0),
             ("exporter up", find(s, "local_serve_layout_exporter_up")[0][1] == 1),
         ])
+        state("qwen4: /targets lists both servers", "qwen4", {"qwen-vllm", "qwen4"}, checks=lambda s: [
+            ("effective qwen4/1", eff(s) == ("qwen4", "qwen4", 1)),
+            ("targets", targets() == {
+                "qwen-vllm": (["qwen-vllm:8000"], {"card": "0", "container": "qwen-vllm",
+                                                   "model": "Qwen3.8-27B", "runtime": "vllm"}),
+                "qwen4": (["qwen4:8000"], {"card": "1", "container": "qwen4",
+                                           "model": "Qwen4-35B-A3B", "runtime": "llama.cpp"})}),
+        ])
+        state("flint: a model on both cards", "flint", {"flint"}, checks=lambda s: [
+            ("targets", targets() == {
+                "flint": (["flint:8000"], {"card": "0+1", "container": "flint",
+                                           "model": "flint", "runtime": "llama.cpp"})}),
+        ])
+        state("flash: Strata serves no Prometheus metrics", "flash", {"flash-next"}, checks=lambda s: [
+            ("effective flash/1", eff(s) == ("flash", "flash", 1)),
+            ("no targets", targets() == {}),
+        ])
+        state("gemma inspect fails: no stale target", "review", {"qwen-vllm", "gemma"}, fail={"gemma"},
+              checks=lambda s: [("only qwen-vllm", list(targets()) == ["qwen-vllm"])])
         api.shutdown()
         api.server_close()
         state("docker-api unreachable", "split", set(), checks=lambda s: [

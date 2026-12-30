@@ -11,11 +11,8 @@
   "schemaVersion": 41,
   "tags": [
     "vllm",
-    "qwen",
-    "gemma",
-    "gpt-oss",
-    "qwen-coder",
-    "devstral",
+    "llama.cpp",
+    "gpu",
     "layout"
   ],
   "panels": [
@@ -35,7 +32,7 @@
     {
       "type": "stat",
       "title": "Configured layout",
-      "description": "The GPU layout `make mode` picked (gateway/llama-swap/layouts/mode): split = one Qwen per card, tp2 = one Qwen across both cards, review = Qwen on card 0 and Gemma on card 1, big = gpt-oss-120b across both cards, coder = Qwen3-Coder-Next across both cards, devstral = Qwen on card 0 and Devstral Small 2 on card 1.",
+      "description": "The GPU layout `make mode` picked (gateway/llama-swap/layouts/mode). gateway/llama-swap/layouts/layouts.conf lists what each layout runs on which card.",
       "id": 102,
       "datasource": {
         "type": "prometheus",
@@ -540,7 +537,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
+        "w": 5,
         "x": 0,
         "y": 12
       },
@@ -602,8 +599,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 6,
+        "w": 5,
+        "x": 5,
         "y": 12
       },
       "targets": [
@@ -664,8 +661,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 12,
+        "w": 5,
+        "x": 10,
         "y": 12
       },
       "targets": [
@@ -726,8 +723,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 18,
+        "w": 5,
+        "x": 15,
         "y": 12
       },
       "targets": [
@@ -778,10 +775,72 @@
       }
     },
     {
+      "type": "stat",
+      "title": "Tokens generated (24h)",
+      "description": "Tokens generated in the last 24 hours by every model.",
+      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(increase(vllm:generation_tokens_total[24h])) or vector(0)) + (sum(increase(llamacpp:tokens_predicted_total[24h])) or vector(0))",
+          "instant": false,
+          "range": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3987e5",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "idle"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
       "type": "timeseries",
       "title": "Generated tokens/s by model (stacked)",
-      "description": "Each model's generation rate, stacked: the top edge is the total across both cards. TP=2 shows as one model on both cards.",
-      "id": 6,
+      "description": "Each model's generation rate, stacked: the top edge is the total across both cards.",
+      "id": 7,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -795,7 +854,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (model) (rate(vllm:generation_tokens_total[$__rate_interval])) or sum by (model) (rate(llamacpp:tokens_predicted_total[$__rate_interval]))",
+          "expr": "sum by (model) (model:generated_tokens:rate1m)",
           "legendFormat": "{{model}}",
           "datasource": {
             "type": "prometheus",
@@ -808,8 +867,7 @@
           "unit": "suffix: tok/s",
           "min": 0,
           "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
+            "mode": "palette-classic"
           },
           "custom": {
             "lineWidth": 2,
@@ -824,98 +882,7 @@
             }
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Qwen3.8-27B"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Qwen3.8-27B (TP=2)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "gemma-4-31B"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#199e70"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "gpt-oss-120b"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#c98500"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Qwen3-Coder-Next"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#9560d9"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Devstral-Small-2"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d9529a"
-                }
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "legend": {
@@ -933,7 +900,7 @@
       "type": "timeseries",
       "title": "Power, both cards (stacked)",
       "description": "Each card's power, stacked: the top edge is the total draw of both B70s. Averaged over 1 minute: with PCIe ASPM on, idle readings jump between ~0 and ~35 W, so idle figures are rough; use a wall meter for those. Readings under load are reliable.",
-      "id": 7,
+      "id": 8,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1025,7 +992,7 @@
       "type": "timeseries",
       "title": "Memory bandwidth, both cards (stacked)",
       "description": "Each card's memory read bandwidth, stacked: the top edge is the combined bandwidth.",
-      "id": 8,
+      "id": 9,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1115,8 +1082,8 @@
     },
     {
       "type": "row",
-      "title": "GPUs: card 0 vs card 1",
-      "id": 9,
+      "title": "Card 0 (PCI 03:00.0)",
+      "id": 10,
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1128,18 +1095,352 @@
     },
     {
       "type": "stat",
-      "title": "Card 0 busy (last hour)",
-      "description": "Share of the last hour card 0 (PCI 03:00.0) was reading more than 5 GB/s from memory, i.e. running prefill or decode.",
-      "id": 10,
+      "title": "Running now",
+      "id": 11,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "The model container(s) running on card 0: model, healthcheck (starting while the model loads) and the card(s) it spans. Grey: the card is free. Red: the Docker API did not answer. Flash-Next (Strata) and qwen-image serve no Prometheus metrics, so their speed panels stay empty.",
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 0,
+        "y": 25
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(local_serve_card_container{card=\"0\"} == 1) * on (container) group_left (cards) max by (container, cards) (local_serve_container_running) * on (container) group_left (health) local_serve_container_state",
+          "legendFormat": "{{model}}  \u00b7  {{health}}  \u00b7  cards {{cards}}",
+          "instant": true,
+          "range": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "local_serve_card_container{card=\"0\"} < 1",
+          "legendFormat": "{{container}}",
+          "instant": true,
+          "range": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#d03b3b",
+                "value": null
+              },
+              {
+                "color": "#8e8e8e",
+                "value": 0
+              },
+              {
+                "color": "#3987e5",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "no data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "name",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Decode speed (5 min)",
+      "description": "Per-request generation speed while generating, over the last 5 minutes. Empty while idle. A model on both cards shows in both card rows with the same figures.",
+      "id": 12,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 0,
+        "w": 4,
+        "x": 8,
         "y": 25
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "model:decode_speed:5m{card=~\"(.+\\\\+)?0(\\\\+.+)?\"}",
+          "instant": false,
+          "range": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: tok/s",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3987e5",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "idle"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Prompt speed (5 min)",
+      "description": "Prompt tokens computed per second of prompt processing (cached tokens not counted), over the last 5 minutes. A model on both cards shows in both card rows with the same figures.",
+      "id": 13,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 25
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "model:prompt_speed:5m{card=~\"(.+\\\\+)?0(\\\\+.+)?\"}",
+          "instant": false,
+          "range": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: tok/s",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3987e5",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "idle"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Requests running",
+      "description": "Requests the model server is processing now (its slots / max sequences are in the Cluster table). A model on both cards shows in both card rows with the same figures.",
+      "id": 14,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 25
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "model:requests_running{card=~\"(.+\\\\+)?0(\\\\+.+)?\"}",
+          "instant": false,
+          "range": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3987e5",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "idle"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Requests waiting",
+      "description": "Requests queued for a free slot.",
+      "id": 15,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 25
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "model:requests_waiting{card=~\"(.+\\\\+)?0(\\\\+.+)?\"}",
+          "instant": false,
+          "range": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#0ca30c",
+                "value": null
+              },
+              {
+                "color": "#fab219",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "idle"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Busy (last hour)",
+      "description": "Share of the last hour card 0 was reading more than 5 GB/s from memory, i.e. running prefill or decode.",
+      "id": 16,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 29
       },
       "targets": [
         {
@@ -1190,80 +1491,18 @@
     },
     {
       "type": "stat",
-      "title": "Card 1 busy (last hour)",
-      "description": "Share of the last hour card 1 (PCI 08:00.0) was reading more than 5 GB/s from memory, i.e. running prefill or decode.",
-      "id": 11,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 6,
-        "y": 25
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "avg_over_time((max(xpu_memory_read_bytes_per_second{device=\"1\"}) > bool 5e9)[1h:10s])",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#d95926",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Card 0 power (5 min)",
+      "title": "Power (5 min)",
       "description": "Averaged over 5 minutes: with PCIe ASPM on, idle readings jump between ~0 and ~35 W, so idle figures are rough; use a wall meter for those. Readings under load are reliable.",
-      "id": 12,
+      "id": 17,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 12,
-        "y": 25
+        "w": 4,
+        "x": 4,
+        "y": 29
       },
       "targets": [
         {
@@ -1314,366 +1553,25 @@
     },
     {
       "type": "stat",
-      "title": "Card 1 power (5 min)",
-      "description": "Averaged over 5 minutes: with PCIe ASPM on, idle readings jump between ~0 and ~35 W, so idle figures are rough; use a wall meter for those. Readings under load are reliable.",
-      "id": 13,
+      "title": "VRAM used",
+      "description": "Card memory in use, as xpu-smi reports it (32 GB per card).",
+      "id": 18,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 18,
-        "y": 25
+        "w": 4,
+        "x": 8,
+        "y": 29
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (device) (avg_over_time(xpu_power_watts{device=\"1\"}[5m]))",
+          "expr": "max by (device) (xpu_memory_used_bytes{device=\"0\"})",
           "instant": false,
           "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "watt",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#d95926",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "GPU activity: memory read bandwidth",
-      "description": "Best proxy for GPU load: decode is limited by memory bandwidth and prefill reads the weights too. Near zero means the card is idle.",
-      "id": 14,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 29
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max by (device) (xpu_memory_read_bytes_per_second)",
-          "legendFormat": "card {{device}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "Bps",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 0"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Requests running per card",
-      "description": "Requests each model server is working on, by the card(s) it runs on (vLLM, and llama.cpp for Gemma, gpt-oss, Qwen3-Coder-Next and Devstral Small 2). 0+1 is Qwen with TP=2, gpt-oss or Qwen3-Coder-Next.",
-      "id": 15,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 29
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (card) (vllm:num_requests_running) or sum by (card) (llamacpp:requests_processing)",
-          "legendFormat": "card {{card}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          },
-          "decimals": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 0"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 0+1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#199e70"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Power per card",
-      "description": "Averaged over 1 minute: with PCIe ASPM on, idle readings jump between ~0 and ~35 W, so idle figures are rough; use a wall meter for those. Readings under load are reliable.",
-      "id": 16,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 37
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max by (device) (avg_over_time(xpu_power_watts[1m]))",
-          "legendFormat": "card {{device}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "watt",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 0"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "VRAM used per card",
-      "description": "",
-      "id": 17,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 37
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max by (device) (xpu_memory_used_bytes)",
-          "legendFormat": "card {{device}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1683,108 +1581,6 @@
       "fieldConfig": {
         "defaults": {
           "unit": "bytes",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 0"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "row",
-      "title": "Qwen (vLLM): overview, last 5 minutes",
-      "id": 18,
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 45
-      },
-      "panels": []
-    },
-    {
-      "type": "stat",
-      "title": "Decode speed",
-      "description": "Average per-request generation speed (tokens/s) over requests finished in the last 5 minutes.",
-      "id": 19,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 0,
-        "y": 46
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(vllm:request_time_per_output_token_seconds_count{job=\"vllm\"}[5m])) / sum(rate(vllm:request_time_per_output_token_seconds_sum{job=\"vllm\"}[5m]))",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: tok/s",
           "decimals": 1,
           "color": {
             "mode": "thresholds"
@@ -1795,67 +1591,10 @@
               {
                 "color": "#3987e5",
                 "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "First token (median)",
-      "description": "Median time from request arrival to first streamed token. Dominated by prompt processing for long agent contexts.",
-      "id": 20,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 4,
-        "y": 46
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{job=\"vllm\"}[5m])))",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+              },
               {
-                "color": "#3987e5",
-                "value": null
+                "color": "#fab219",
+                "value": 30000000000.0
               }
             ]
           },
@@ -1880,71 +1619,9 @@
     },
     {
       "type": "stat",
-      "title": "MTP tokens per step",
-      "description": "Mean tokens produced per decoding step with MTP speculative decoding (1 = no speedup, 5 = max with 4 draft tokens).",
-      "id": 21,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 8,
-        "y": 46
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "1 + sum(rate(vllm:spec_decode_num_accepted_tokens_total{job=\"vllm\"}[5m])) / sum(rate(vllm:spec_decode_num_drafts_total{job=\"vllm\"}[5m]))",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "decimals": 2,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Prefix cache hit rate",
-      "description": "Share of prompt tokens served from the prefix cache instead of being recomputed.",
-      "id": 22,
+      "title": "Temperature",
+      "description": "",
+      "id": 19,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1953,12 +1630,12 @@
         "h": 4,
         "w": 4,
         "x": 12,
-        "y": 46
+        "y": 29
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(vllm:prefix_cache_hits_total{job=\"vllm\"}[5m])) / sum(rate(vllm:prefix_cache_queries_total{job=\"vllm\"}[5m]))",
+          "expr": "max by (device) (xpu_temperature_celsius{device=\"0\"})",
           "instant": false,
           "range": true,
           "datasource": {
@@ -1969,7 +1646,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit",
+          "unit": "celsius",
           "decimals": 0,
           "color": {
             "mode": "thresholds"
@@ -1980,6 +1657,14 @@
               {
                 "color": "#3987e5",
                 "value": null
+              },
+              {
+                "color": "#fab219",
+                "value": 85
+              },
+              {
+                "color": "#d03b3b",
+                "value": 95
               }
             ]
           },
@@ -2005,8 +1690,8 @@
     {
       "type": "stat",
       "title": "KV cache usage",
-      "description": "Share of the KV cache currently holding active requests.",
-      "id": 23,
+      "description": "Share of the KV cache holding active requests. vLLM only: this llama.cpp build exports no KV gauge.",
+      "id": 20,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2015,12 +1700,12 @@
         "h": 4,
         "w": 4,
         "x": 16,
-        "y": 46
+        "y": 29
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "max(vllm:kv_cache_usage_perc{job=\"vllm\"})",
+          "expr": "model:kv_cache_usage{card=~\"(.+\\\\+)?0(\\\\+.+)?\"}",
           "instant": false,
           "range": true,
           "datasource": {
@@ -2053,7 +1738,7 @@
               }
             ]
           },
-          "noValue": "idle"
+          "noValue": "n/a"
         },
         "overrides": []
       },
@@ -2074,9 +1759,9 @@
     },
     {
       "type": "stat",
-      "title": "Requests running",
-      "description": "Requests vLLM is processing, across all Qwen instances (4 per card, 8 with TP=2).",
-      "id": 24,
+      "title": "Speculative tokens per step (5 min)",
+      "description": "Mean tokens produced per decoding step with speculative decoding (vLLM MTP, Gemma's MTP head): 1 = no gain. Empty for a server that does not draft, or while idle.",
+      "id": 21,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2085,12 +1770,12 @@
         "h": 4,
         "w": 4,
         "x": 20,
-        "y": 46
+        "y": 29
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(vllm:num_requests_running{job=\"vllm\"})",
+          "expr": "model:tokens_per_step:5m{card=~\"(.+\\\\+)?0(\\\\+.+)?\"}",
           "instant": false,
           "range": true,
           "datasource": {
@@ -2102,7 +1787,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "none",
-          "decimals": 0,
+          "decimals": 2,
           "color": {
             "mode": "thresholds"
           },
@@ -2115,7 +1800,7 @@
               }
             ]
           },
-          "noValue": "idle"
+          "noValue": "n/a"
         },
         "overrides": []
       },
@@ -2135,38 +1820,25 @@
       }
     },
     {
-      "type": "row",
-      "title": "Qwen (vLLM): throughput",
-      "id": 25,
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 50
-      },
-      "panels": []
-    },
-    {
       "type": "timeseries",
-      "title": "Token throughput (all requests)",
-      "description": "Tokens per second across all requests. Prompt tokens split into freshly computed vs reused from the prefix cache.",
-      "id": 26,
+      "title": "Tokens/s",
+      "description": "Tokens generated and prompt tokens read per second, all requests together. A layout switch shows as one model's lines ending and another's starting.",
+      "id": 22,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 8,
         "x": 0,
-        "y": 51
+        "y": 33
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(vllm:generation_tokens_total{job=\"vllm\"}[$__rate_interval]))",
-          "legendFormat": "generated",
+          "expr": "sum by (model) (model:generated_tokens:rate1m{card=~\"(.+\\\\+)?0(\\\\+.+)?\"})",
+          "legendFormat": "{{model}} generated",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2174,8 +1846,8 @@
         },
         {
           "refId": "B",
-          "expr": "sum(rate(vllm:prompt_tokens_total{job=\"vllm\"}[$__rate_interval])) - sum(rate(vllm:prompt_tokens_cached_total{job=\"vllm\"}[$__rate_interval]))",
-          "legendFormat": "prompt (computed)",
+          "expr": "sum by (model) (model:prompt_tokens_computed:rate1m{card=~\"(.+\\\\+)?0(\\\\+.+)?\"})",
+          "legendFormat": "{{model}} prompt (computed)",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2183,8 +1855,8 @@
         },
         {
           "refId": "C",
-          "expr": "sum(rate(vllm:prompt_tokens_cached_total{job=\"vllm\"}[$__rate_interval]))",
-          "legendFormat": "prompt (from cache)",
+          "expr": "sum by (model) (model:prompt_tokens_cached:rate1m{card=~\"(.+\\\\+)?0(\\\\+.+)?\"})",
+          "legendFormat": "{{model}} prompt (from cache)",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2196,8 +1868,7 @@
           "unit": "suffix: tok/s",
           "min": 0,
           "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
+            "mode": "palette-classic"
           },
           "custom": {
             "lineWidth": 2,
@@ -2208,53 +1879,7 @@
             "gradientMode": "none"
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "generated"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "prompt (computed)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "prompt (from cache)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#199e70"
-                }
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "legend": {
@@ -2270,24 +1895,33 @@
     },
     {
       "type": "timeseries",
-      "title": "Per-request decode speed",
-      "description": "Average generation speed of individual requests finishing in each interval (1 / time per output token).",
-      "id": 27,
+      "title": "Requests",
+      "description": "Requests being processed and requests waiting for a slot.",
+      "id": 23,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 51
+        "w": 8,
+        "x": 8,
+        "y": 33
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(vllm:request_time_per_output_token_seconds_count{job=\"vllm\"}[$__rate_interval])) / sum(rate(vllm:request_time_per_output_token_seconds_sum{job=\"vllm\"}[$__rate_interval]))",
-          "legendFormat": "decode speed",
+          "expr": "sum by (model) (model:requests_running{card=~\"(.+\\\\+)?0(\\\\+.+)?\"})",
+          "legendFormat": "{{model}} running",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (model) (model:requests_waiting{card=~\"(.+\\\\+)?0(\\\\+.+)?\"})",
+          "legendFormat": "{{model}} waiting",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2296,7 +1930,64 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "suffix: tok/s",
+          "unit": "none",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "gradientMode": "none"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Memory bandwidth (read)",
+      "description": "Best proxy for GPU load: decode is limited by memory bandwidth and prefill reads the weights too. Near zero means the card is idle.",
+      "id": 24,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 33
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (device) (xpu_memory_read_bytes_per_second{device=\"0\"})",
+          "legendFormat": "read",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
           "min": 0,
           "color": {
             "mode": "fixed",
@@ -2326,38 +2017,211 @@
       }
     },
     {
+      "type": "timeseries",
+      "title": "Power",
+      "description": "Averaged over 1 minute: with PCIe ASPM on, idle readings jump between ~0 and ~35 W, so idle figures are rough; use a wall meter for those. Readings under load are reliable.",
+      "id": 25,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 41
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (device) (avg_over_time(xpu_power_watts{device=\"0\"}[1m]))",
+          "legendFormat": "power",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "gradientMode": "none"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "VRAM used",
+      "description": "",
+      "id": 26,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 41
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (device) (xpu_memory_used_bytes{device=\"0\"})",
+          "legendFormat": "VRAM",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "gradientMode": "none"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Temperature",
+      "description": "",
+      "id": 27,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 41
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (device) (xpu_temperature_celsius{device=\"0\"})",
+          "legendFormat": "temperature",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "min": null,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "gradientMode": "none"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
       "type": "row",
-      "title": "Qwen (vLLM): latency",
+      "title": "Card 1 (PCI 08:00.0)",
       "id": 28,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 59
+        "y": 49
       },
       "panels": []
     },
     {
-      "type": "timeseries",
-      "title": "Time to first token",
-      "description": "",
+      "type": "stat",
+      "title": "Running now",
       "id": 29,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
+      "description": "The model container(s) running on card 1: model, healthcheck (starting while the model loads) and the card(s) it spans. Grey: the card is free. Red: the Docker API did not answer. Flash-Next (Strata) and qwen-image serve no Prometheus metrics, so their speed panels stay empty.",
       "gridPos": {
-        "h": 8,
-        "w": 12,
+        "h": 4,
+        "w": 8,
         "x": 0,
-        "y": 60
+        "y": 50
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{job=\"vllm\"}[$__rate_interval])))",
-          "legendFormat": "p50",
+          "expr": "(local_serve_card_container{card=\"1\"} == 1) * on (container) group_left (cards) max by (container, cards) (local_serve_container_running) * on (container) group_left (health) local_serve_container_state",
+          "legendFormat": "{{model}}  \u00b7  {{health}}  \u00b7  cards {{cards}}",
+          "instant": true,
+          "range": false,
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2365,8 +2229,10 @@
         },
         {
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{job=\"vllm\"}[$__rate_interval])))",
-          "legendFormat": "p95",
+          "expr": "local_serve_card_container{card=\"1\"} < 1",
+          "legendFormat": "{{container}}",
+          "instant": true,
+          "range": false,
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2375,650 +2241,66 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
-          "min": 0,
           "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
+            "mode": "thresholds"
           },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          }
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#d03b3b",
+                "value": null
+              },
+              {
+                "color": "#8e8e8e",
+                "value": 0
+              },
+              {
+                "color": "#3987e5",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "no data"
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "p50"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "p95"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "name",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "wideLayout": true,
+        "showPercentChange": false
       }
     },
     {
-      "type": "timeseries",
-      "title": "Request duration",
-      "description": "End-to-end request time, including thinking and the full answer.",
+      "type": "stat",
+      "title": "Decode speed (5 min)",
+      "description": "Per-request generation speed while generating, over the last 5 minutes. Empty while idle. A model on both cards shows in both card rows with the same figures.",
       "id": 30,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 60
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:e2e_request_latency_seconds_bucket{job=\"vllm\"}[$__rate_interval])))",
-          "legendFormat": "p50",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:e2e_request_latency_seconds_bucket{job=\"vllm\"}[$__rate_interval])))",
-          "legendFormat": "p95",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          },
-          "decimals": 1
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "p50"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "p95"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Prefill vs decode time per request (median)",
-      "description": "Where request time goes: processing the prompt vs generating the answer.",
-      "id": 31,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 68
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:request_prefill_time_seconds_bucket{job=\"vllm\"}[$__rate_interval])))",
-          "legendFormat": "prefill",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:request_decode_time_seconds_bucket{job=\"vllm\"}[$__rate_interval])))",
-          "legendFormat": "decode",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "prefill"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "decode"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Prompt size per request",
-      "description": "Prompt length in tokens. Coding agents typically send 15-40k tokens.",
-      "id": 32,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 68
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:request_prompt_tokens_bucket{job=\"vllm\"}[$__rate_interval])))",
-          "legendFormat": "p50",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:request_prompt_tokens_bucket{job=\"vllm\"}[$__rate_interval])))",
-          "legendFormat": "p95",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          },
-          "decimals": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "p50"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "p95"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "row",
-      "title": "Qwen (vLLM): speculative decoding (MTP) and caching",
-      "id": 33,
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 76
-      },
-      "panels": []
-    },
-    {
-      "type": "timeseries",
-      "title": "MTP acceptance by draft position",
-      "description": "How often each drafted token is accepted. Code is typically 80-95%; prose falls off quickly by draft 3-4.",
-      "id": 34,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 77
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(vllm:spec_decode_num_accepted_tokens_per_pos_total{job=\"vllm\",position=\"0\"}[$__rate_interval])) / sum(rate(vllm:spec_decode_num_drafts_total{job=\"vllm\"}[$__rate_interval]))",
-          "legendFormat": "draft 1",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum(rate(vllm:spec_decode_num_accepted_tokens_per_pos_total{job=\"vllm\",position=\"1\"}[$__rate_interval])) / sum(rate(vllm:spec_decode_num_drafts_total{job=\"vllm\"}[$__rate_interval]))",
-          "legendFormat": "draft 2",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "sum(rate(vllm:spec_decode_num_accepted_tokens_per_pos_total{job=\"vllm\",position=\"2\"}[$__rate_interval])) / sum(rate(vllm:spec_decode_num_drafts_total{job=\"vllm\"}[$__rate_interval]))",
-          "legendFormat": "draft 3",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "D",
-          "expr": "sum(rate(vllm:spec_decode_num_accepted_tokens_per_pos_total{job=\"vllm\",position=\"3\"}[$__rate_interval])) / sum(rate(vllm:spec_decode_num_drafts_total{job=\"vllm\"}[$__rate_interval]))",
-          "legendFormat": "draft 4",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          },
-          "max": 1,
-          "decimals": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "draft 1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "draft 2"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "draft 3"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#199e70"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "draft 4"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#c98500"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Cache",
-      "description": "",
-      "id": 35,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 77
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(vllm:prefix_cache_hits_total{job=\"vllm\"}[$__rate_interval])) / sum(rate(vllm:prefix_cache_queries_total{job=\"vllm\"}[$__rate_interval]))",
-          "legendFormat": "prefix cache hit rate",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "max(vllm:kv_cache_usage_perc{job=\"vllm\"})",
-          "legendFormat": "KV cache usage",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          },
-          "max": 1,
-          "decimals": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "prefix cache hit rate"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "KV cache usage"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "row",
-      "title": "Gemma (llama.cpp, review layout)",
-      "id": 36,
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 85
-      },
-      "panels": []
-    },
-    {
-      "type": "stat",
-      "title": "Decode speed",
-      "description": "Average generation speed while Gemma was generating, over the last 5 minutes.",
-      "id": 37,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 0,
-        "y": 86
+        "w": 4,
+        "x": 8,
+        "y": 50
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(llamacpp:tokens_predicted_total{job=\"gemma\"}[5m])) / sum(rate(llamacpp:tokens_predicted_seconds_total{job=\"gemma\"}[5m]))",
+          "expr": "model:decode_speed:5m{card=~\"(.+\\\\+)?1(\\\\+.+)?\"}",
           "instant": false,
           "range": true,
           "datasource": {
@@ -3064,23 +2346,23 @@
     },
     {
       "type": "stat",
-      "title": "Prompt speed",
-      "description": "Prompt tokens processed per second of prompt processing, over the last 5 minutes.",
-      "id": 38,
+      "title": "Prompt speed (5 min)",
+      "description": "Prompt tokens computed per second of prompt processing (cached tokens not counted), over the last 5 minutes. A model on both cards shows in both card rows with the same figures.",
+      "id": 31,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 6,
-        "y": 86
+        "w": 4,
+        "x": 12,
+        "y": 50
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(llamacpp:prompt_tokens_total{job=\"gemma\"}[5m])) / sum(rate(llamacpp:prompt_seconds_total{job=\"gemma\"}[5m]))",
+          "expr": "model:prompt_speed:5m{card=~\"(.+\\\\+)?1(\\\\+.+)?\"}",
           "instant": false,
           "range": true,
           "datasource": {
@@ -3126,8 +2408,466 @@
     },
     {
       "type": "stat",
-      "title": "MTP tokens per step",
-      "description": "Mean tokens produced per decoding step with Gemma's MTP draft head (1 = no speedup, 4 = max with 3 drafts).",
+      "title": "Requests running",
+      "description": "Requests the model server is processing now (its slots / max sequences are in the Cluster table). A model on both cards shows in both card rows with the same figures.",
+      "id": 32,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 50
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "model:requests_running{card=~\"(.+\\\\+)?1(\\\\+.+)?\"}",
+          "instant": false,
+          "range": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3987e5",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "idle"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Requests waiting",
+      "description": "Requests queued for a free slot.",
+      "id": 33,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 50
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "model:requests_waiting{card=~\"(.+\\\\+)?1(\\\\+.+)?\"}",
+          "instant": false,
+          "range": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#0ca30c",
+                "value": null
+              },
+              {
+                "color": "#fab219",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "idle"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Busy (last hour)",
+      "description": "Share of the last hour card 1 was reading more than 5 GB/s from memory, i.e. running prefill or decode.",
+      "id": 34,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 54
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "avg_over_time((max(xpu_memory_read_bytes_per_second{device=\"1\"}) > bool 5e9)[1h:10s])",
+          "instant": false,
+          "range": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3987e5",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "idle"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Power (5 min)",
+      "description": "Averaged over 5 minutes: with PCIe ASPM on, idle readings jump between ~0 and ~35 W, so idle figures are rough; use a wall meter for those. Readings under load are reliable.",
+      "id": 35,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 54
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (device) (avg_over_time(xpu_power_watts{device=\"1\"}[5m]))",
+          "instant": false,
+          "range": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3987e5",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "idle"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "VRAM used",
+      "description": "Card memory in use, as xpu-smi reports it (32 GB per card).",
+      "id": 36,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 54
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (device) (xpu_memory_used_bytes{device=\"1\"})",
+          "instant": false,
+          "range": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3987e5",
+                "value": null
+              },
+              {
+                "color": "#fab219",
+                "value": 30000000000.0
+              }
+            ]
+          },
+          "noValue": "idle"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Temperature",
+      "description": "",
+      "id": 37,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 54
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (device) (xpu_temperature_celsius{device=\"1\"})",
+          "instant": false,
+          "range": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3987e5",
+                "value": null
+              },
+              {
+                "color": "#fab219",
+                "value": 85
+              },
+              {
+                "color": "#d03b3b",
+                "value": 95
+              }
+            ]
+          },
+          "noValue": "idle"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "KV cache usage",
+      "description": "Share of the KV cache holding active requests. vLLM only: this llama.cpp build exports no KV gauge.",
+      "id": 38,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 54
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "model:kv_cache_usage{card=~\"(.+\\\\+)?1(\\\\+.+)?\"}",
+          "instant": false,
+          "range": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#0ca30c",
+                "value": null
+              },
+              {
+                "color": "#fab219",
+                "value": 0.8
+              },
+              {
+                "color": "#d03b3b",
+                "value": 0.95
+              }
+            ]
+          },
+          "noValue": "n/a"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Speculative tokens per step (5 min)",
+      "description": "Mean tokens produced per decoding step with speculative decoding (vLLM MTP, Gemma's MTP head): 1 = no gain. Empty for a server that does not draft, or while idle.",
       "id": 39,
       "datasource": {
         "type": "prometheus",
@@ -3135,14 +2875,14 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 12,
-        "y": 86
+        "w": 4,
+        "x": 20,
+        "y": 54
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "1 + sum(rate(llamacpp:spec_decode_num_accepted_tokens_total{job=\"gemma\"}[5m])) / sum(rate(llamacpp:spec_decode_num_drafts_total{job=\"gemma\"}[5m]))",
+          "expr": "model:tokens_per_step:5m{card=~\"(.+\\\\+)?1(\\\\+.+)?\"}",
           "instant": false,
           "range": true,
           "datasource": {
@@ -3167,69 +2907,7 @@
               }
             ]
           },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Requests running",
-      "description": "Requests Gemma is processing (2 slots).",
-      "id": 40,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 18,
-        "y": 86
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(llamacpp:requests_processing{job=\"gemma\"})",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
+          "noValue": "n/a"
         },
         "overrides": []
       },
@@ -3250,24 +2928,24 @@
     },
     {
       "type": "timeseries",
-      "title": "Gemma token throughput",
-      "description": "Tokens per second Gemma generated and read. Empty outside the review layout.",
-      "id": 41,
+      "title": "Tokens/s",
+      "description": "Tokens generated and prompt tokens read per second, all requests together. A layout switch shows as one model's lines ending and another's starting.",
+      "id": 40,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 8,
         "x": 0,
-        "y": 90
+        "y": 58
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(llamacpp:tokens_predicted_total{job=\"gemma\"}[$__rate_interval]))",
-          "legendFormat": "generated",
+          "expr": "sum by (model) (model:generated_tokens:rate1m{card=~\"(.+\\\\+)?1(\\\\+.+)?\"})",
+          "legendFormat": "{{model}} generated",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -3275,8 +2953,17 @@
         },
         {
           "refId": "B",
-          "expr": "sum(rate(llamacpp:prompt_tokens_total{job=\"gemma\"}[$__rate_interval]))",
-          "legendFormat": "prompt",
+          "expr": "sum by (model) (model:prompt_tokens_computed:rate1m{card=~\"(.+\\\\+)?1(\\\\+.+)?\"})",
+          "legendFormat": "{{model}} prompt (computed)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "sum by (model) (model:prompt_tokens_cached:rate1m{card=~\"(.+\\\\+)?1(\\\\+.+)?\"})",
+          "legendFormat": "{{model}} prompt (from cache)",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -3288,8 +2975,7 @@
           "unit": "suffix: tok/s",
           "min": 0,
           "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
+            "mode": "palette-classic"
           },
           "custom": {
             "lineWidth": 2,
@@ -3300,38 +2986,7 @@
             "gradientMode": "none"
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "generated"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "prompt"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "legend": {
@@ -3347,24 +3002,24 @@
     },
     {
       "type": "timeseries",
-      "title": "Gemma MTP acceptance by draft position",
-      "description": "How often each token Gemma's MTP head drafts is accepted (3 drafts per step).",
-      "id": 42,
+      "title": "Requests",
+      "description": "Requests being processed and requests waiting for a slot.",
+      "id": 41,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 90
+        "w": 8,
+        "x": 8,
+        "y": 58
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position=\"0\"}[$__rate_interval])) / sum(rate(llamacpp:spec_decode_num_drafts_total{job=\"gemma\"}[$__rate_interval]))",
-          "legendFormat": "draft 1",
+          "expr": "sum by (model) (model:requests_running{card=~\"(.+\\\\+)?1(\\\\+.+)?\"})",
+          "legendFormat": "{{model}} running",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -3372,17 +3027,8 @@
         },
         {
           "refId": "B",
-          "expr": "sum(rate(llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position=\"1\"}[$__rate_interval])) / sum(rate(llamacpp:spec_decode_num_drafts_total{job=\"gemma\"}[$__rate_interval]))",
-          "legendFormat": "draft 2",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "sum(rate(llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position=\"2\"}[$__rate_interval])) / sum(rate(llamacpp:spec_decode_num_drafts_total{job=\"gemma\"}[$__rate_interval]))",
-          "legendFormat": "draft 3",
+          "expr": "sum by (model) (model:requests_waiting{card=~\"(.+\\\\+)?1(\\\\+.+)?\"})",
+          "legendFormat": "{{model}} waiting",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -3391,11 +3037,10 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit",
+          "unit": "none",
           "min": 0,
           "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
+            "mode": "palette-classic"
           },
           "custom": {
             "lineWidth": 2,
@@ -3405,56 +3050,9 @@
             "axisSoftMin": 0,
             "gradientMode": "none"
           },
-          "max": 1,
           "decimals": 0
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "draft 1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "draft 2"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "draft 3"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#199e70"
-                }
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "legend": {
@@ -3469,23 +3067,10 @@
       }
     },
     {
-      "type": "row",
-      "title": "GPU detail",
-      "id": 43,
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 137
-      },
-      "panels": []
-    },
-    {
       "type": "timeseries",
-      "title": "Memory bandwidth (read, write)",
-      "description": "",
-      "id": 44,
+      "title": "Memory bandwidth (read)",
+      "description": "Best proxy for GPU load: decode is limited by memory bandwidth and prefill reads the weights too. Near zero means the card is idle.",
+      "id": 42,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3493,23 +3078,14 @@
       "gridPos": {
         "h": 8,
         "w": 8,
-        "x": 0,
-        "y": 138
+        "x": 16,
+        "y": 58
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (device) (xpu_memory_read_bytes_per_second)",
-          "legendFormat": "read card {{device}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "max by (device) (xpu_memory_write_bytes_per_second)",
-          "legendFormat": "write card {{device}}",
+          "expr": "max by (device) (xpu_memory_read_bytes_per_second{device=\"1\"})",
+          "legendFormat": "read",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -3533,72 +3109,11 @@
             "gradientMode": "none"
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "read card 0"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "read card 1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "write card 0"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#199e70"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "write card 1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#c98500"
-                }
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "legend": {
-          "showLegend": true,
+          "showLegend": false,
           "displayMode": "list",
           "placement": "bottom"
         },
@@ -3610,9 +3125,9 @@
     },
     {
       "type": "timeseries",
-      "title": "Core clock",
-      "description": "",
-      "id": 45,
+      "title": "Power",
+      "description": "Averaged over 1 minute: with PCIe ASPM on, idle readings jump between ~0 and ~35 W, so idle figures are rough; use a wall meter for those. Readings under load are reliable.",
+      "id": 43,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3620,14 +3135,14 @@
       "gridPos": {
         "h": 8,
         "w": 8,
-        "x": 8,
-        "y": 138
+        "x": 0,
+        "y": 66
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (device) (xpu_frequency_mhz)",
-          "legendFormat": "card {{device}}",
+          "expr": "max by (device) (avg_over_time(xpu_power_watts{device=\"1\"}[1m]))",
+          "legendFormat": "power",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -3636,7 +3151,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "suffix: MHz",
+          "unit": "watt",
           "min": 0,
           "color": {
             "mode": "fixed",
@@ -3651,42 +3166,68 @@
             "gradientMode": "none"
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 0"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "legend": {
-          "showLegend": true,
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "VRAM used",
+      "description": "",
+      "id": 44,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 66
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (device) (xpu_memory_used_bytes{device=\"1\"})",
+          "legendFormat": "VRAM",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3987e5"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": 30000,
+            "axisSoftMin": 0,
+            "gradientMode": "none"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
           "displayMode": "list",
           "placement": "bottom"
         },
@@ -3700,7 +3241,7 @@
       "type": "timeseries",
       "title": "Temperature",
       "description": "",
-      "id": 46,
+      "id": 45,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3709,13 +3250,13 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 138
+        "y": 66
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (device) (xpu_temperature_celsius)",
-          "legendFormat": "card {{device}}",
+          "expr": "max by (device) (xpu_temperature_celsius{device=\"1\"})",
+          "legendFormat": "temperature",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -3739,42 +3280,11 @@
             "gradientMode": "none"
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 0"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "card 1"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "legend": {
-          "showLegend": true,
+          "showLegend": false,
           "displayMode": "list",
           "placement": "bottom"
         },
@@ -3785,1580 +3295,1060 @@
       }
     },
     {
-      "type": "stat",
-      "title": "Qwen requests completed (24h)",
-      "description": "Qwen requests that finished in the last 24 hours, across all vLLM instances. llama.cpp (Gemma, gpt-oss, Qwen3-Coder-Next) has no completed-requests counter; see the tokens panel next to this one.",
-      "id": 47,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 0,
-        "y": 146
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "round(sum(increase(vllm:request_success_total{job=\"vllm\"}[24h])))",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Tokens generated (24h), all models",
-      "description": "Tokens generated in the last 24 hours by every model: Qwen, Gemma, gpt-oss, Qwen3-Coder-Next and Devstral.",
-      "id": 48,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 6,
-        "y": 146
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "(sum(increase(vllm:generation_tokens_total[24h])) or vector(0)) + (sum(increase(llamacpp:tokens_predicted_total[24h])) or vector(0))",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 1,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
       "type": "row",
-      "title": "gpt-oss-120b (llama.cpp, big layout, both cards)",
-      "id": 49,
-      "collapsed": false,
+      "title": "GPU detail",
+      "id": 46,
+      "collapsed": true,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 98
+        "y": 74
       },
-      "panels": []
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Memory bandwidth (read, write)",
+          "description": "",
+          "id": 47,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 0,
+            "y": 75
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max by (device) (xpu_memory_read_bytes_per_second)",
+              "legendFormat": "read card {{device}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            },
+            {
+              "refId": "B",
+              "expr": "max by (device) (xpu_memory_write_bytes_per_second)",
+              "legendFormat": "write card {{device}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#3987e5"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": 30000,
+                "axisSoftMin": 0,
+                "gradientMode": "none"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "read card 0"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#3987e5"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "read card 1"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#d95926"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "write card 0"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#199e70"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "write card 1"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#c98500"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Core clock",
+          "description": "",
+          "id": 48,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 8,
+            "y": 75
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max by (device) (xpu_frequency_mhz)",
+              "legendFormat": "card {{device}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "suffix: MHz",
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#3987e5"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": 30000,
+                "axisSoftMin": 0,
+                "gradientMode": "none"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "card 0"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#3987e5"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "card 1"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#d95926"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Memory temperature",
+          "description": "",
+          "id": 49,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 16,
+            "y": 75
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max by (device) (xpu_memory_temperature_celsius)",
+              "legendFormat": "card {{device}}",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "celsius",
+              "min": null,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#3987e5"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": 30000,
+                "axisSoftMin": 0,
+                "gradientMode": "none"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "card 0"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#3987e5"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "card 1"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#d95926"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          }
+        }
+      ]
     },
     {
-      "type": "stat",
-      "title": "Decode speed",
-      "description": "Average generation speed while gpt-oss was generating, over the last 5 minutes. Empty outside the big layout.",
+      "type": "row",
+      "title": "Engine detail: all models, vLLM latency and speculative decoding",
       "id": 50,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 0,
-        "y": 99
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(llamacpp:tokens_predicted_total{job=\"gpt-oss\"}[5m])) / sum(rate(llamacpp:tokens_predicted_seconds_total{job=\"gpt-oss\"}[5m]))",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: tok/s",
-          "decimals": 1,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Prompt speed",
-      "description": "Prompt tokens processed per second of prompt processing, over the last 5 minutes.",
-      "id": 51,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 6,
-        "y": 99
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(llamacpp:prompt_tokens_total{job=\"gpt-oss\"}[5m])) / sum(rate(llamacpp:prompt_seconds_total{job=\"gpt-oss\"}[5m]))",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: tok/s",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Requests running",
-      "description": "Requests gpt-oss is processing (4 slots).",
-      "id": 52,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 12,
-        "y": 99
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(llamacpp:requests_processing{job=\"gpt-oss\"})",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Requests waiting",
-      "description": "Requests queued for a free slot. More than 4 at once wait here.",
-      "id": 53,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 18,
-        "y": 99
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(llamacpp:requests_deferred{job=\"gpt-oss\"})",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#0ca30c",
-                "value": null
-              },
-              {
-                "color": "#fab219",
-                "value": 1
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "gpt-oss token throughput",
-      "description": "Tokens per second gpt-oss generated and read, prompt split into computed vs reused from the slot cache. Empty outside the big layout.",
-      "id": 54,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 103
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(llamacpp:tokens_predicted_total{job=\"gpt-oss\"}[$__rate_interval]))",
-          "legendFormat": "generated",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum(rate(llamacpp:prompt_tokens_total{job=\"gpt-oss\"}[$__rate_interval]))",
-          "legendFormat": "prompt (computed)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "sum(rate(llamacpp:prompt_tokens_cached_total{job=\"gpt-oss\"}[$__rate_interval]))",
-          "legendFormat": "prompt (from cache)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: tok/s",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "generated"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "prompt (computed)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "prompt (from cache)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#199e70"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "gpt-oss requests",
-      "description": "Requests in its 4 slots and requests queued for one.",
-      "id": 55,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 103
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(llamacpp:requests_processing{job=\"gpt-oss\"})",
-          "legendFormat": "running",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum(llamacpp:requests_deferred{job=\"gpt-oss\"})",
-          "legendFormat": "waiting",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          },
-          "decimals": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "running"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "waiting"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "row",
-      "title": "Qwen3-Coder-Next (llama.cpp, coder layout, both cards)",
-      "id": 56,
-      "collapsed": false,
+      "collapsed": true,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 111
+        "y": 75
       },
-      "panels": []
-    },
-    {
-      "type": "stat",
-      "title": "Decode speed",
-      "description": "Average generation speed while Qwen3-Coder-Next was generating, over the last 5 minutes. Empty outside the coder layout.",
-      "id": 57,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 0,
-        "y": 112
-      },
-      "targets": [
+      "panels": [
         {
-          "refId": "A",
-          "expr": "sum(rate(llamacpp:tokens_predicted_total{job=\"qwen-coder\"}[5m])) / sum(rate(llamacpp:tokens_predicted_seconds_total{job=\"qwen-coder\"}[5m]))",
-          "instant": false,
-          "range": true,
+          "type": "timeseries",
+          "title": "Decode speed by model (5 min)",
+          "description": "Per-request generation speed of every model server, from the recording rules.",
+          "id": 51,
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: tok/s",
-          "decimals": 1,
-          "color": {
-            "mode": "thresholds"
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 76
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "model:decode_speed:5m",
+              "legendFormat": "{{model}} (card {{card}})",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
               }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
+            }
           ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Prompt speed",
-      "description": "Prompt tokens processed per second of prompt processing, over the last 5 minutes.",
-      "id": 58,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 6,
-        "y": 112
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(llamacpp:prompt_tokens_total{job=\"qwen-coder\"}[5m])) / sum(rate(llamacpp:prompt_seconds_total{job=\"qwen-coder\"}[5m]))",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: tok/s",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
+          "fieldConfig": {
+            "defaults": {
+              "unit": "suffix: tok/s",
+              "min": 0,
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": 30000,
+                "axisSoftMin": 0,
+                "gradientMode": "none"
               }
-            ]
+            },
+            "overrides": []
           },
-          "noValue": "idle"
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          }
         },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Requests running",
-      "description": "Requests Qwen3-Coder-Next is processing (4 slots).",
-      "id": 59,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 12,
-        "y": 112
-      },
-      "targets": [
         {
-          "refId": "A",
-          "expr": "sum(llamacpp:requests_processing{job=\"qwen-coder\"})",
-          "instant": false,
-          "range": true,
+          "type": "timeseries",
+          "title": "Speculative tokens per step by model (5 min)",
+          "description": "Mean tokens per decoding step for servers that draft (1 = no gain).",
+          "id": 52,
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 76
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "model:tokens_per_step:5m",
+              "legendFormat": "{{model}} (card {{card}})",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
               }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
+            }
           ],
-          "fields": "",
-          "values": false
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "min": 1,
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": 30000,
+                "axisSoftMin": 0,
+                "gradientMode": "none"
+              },
+              "decimals": 2
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          }
         },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Requests waiting",
-      "description": "Requests queued for a free slot. More than 4 at once wait here.",
-      "id": 60,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 18,
-        "y": 112
-      },
-      "targets": [
         {
-          "refId": "A",
-          "expr": "sum(llamacpp:requests_deferred{job=\"qwen-coder\"})",
-          "instant": false,
-          "range": true,
+          "type": "timeseries",
+          "title": "vLLM: time to first token",
+          "description": "All vLLM servers (Qwen3.8-27B). Dominated by prompt processing for long agent contexts.",
+          "id": 53,
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 84
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[$__rate_interval])))",
+              "legendFormat": "p50",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            },
+            {
+              "refId": "B",
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[$__rate_interval])))",
+              "legendFormat": "p95",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#3987e5"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": 30000,
+                "axisSoftMin": 0,
+                "gradientMode": "none"
+              }
+            },
+            "overrides": [
               {
-                "color": "#0ca30c",
-                "value": null
+                "matcher": {
+                  "id": "byName",
+                  "options": "p50"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#3987e5"
+                    }
+                  }
+                ]
               },
               {
-                "color": "#fab219",
-                "value": 1
+                "matcher": {
+                  "id": "byName",
+                  "options": "p95"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#d95926"
+                    }
+                  }
+                ]
               }
             ]
           },
-          "noValue": "idle"
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          }
         },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
+        {
+          "type": "timeseries",
+          "title": "vLLM: request duration",
+          "description": "End-to-end request time, including thinking and the full answer.",
+          "id": 54,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 84
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:e2e_request_latency_seconds_bucket[$__rate_interval])))",
+              "legendFormat": "p50",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            },
+            {
+              "refId": "B",
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:e2e_request_latency_seconds_bucket[$__rate_interval])))",
+              "legendFormat": "p95",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
           ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Qwen3-Coder-Next token throughput",
-      "description": "Tokens per second Qwen3-Coder-Next generated and read, prompt split into computed vs reused from the slot cache. Empty outside the coder layout.",
-      "id": 61,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 116
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(llamacpp:tokens_predicted_total{job=\"qwen-coder\"}[$__rate_interval]))",
-          "legendFormat": "generated",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum(rate(llamacpp:prompt_tokens_total{job=\"qwen-coder\"}[$__rate_interval]))",
-          "legendFormat": "prompt (computed)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "sum(rate(llamacpp:prompt_tokens_cached_total{job=\"qwen-coder\"}[$__rate_interval]))",
-          "legendFormat": "prompt (from cache)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: tok/s",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "generated"
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#3987e5"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": 30000,
+                "axisSoftMin": 0,
+                "gradientMode": "none"
+              },
+              "decimals": 1
             },
-            "properties": [
+            "overrides": [
               {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "prompt (computed)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "prompt (from cache)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#199e70"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Qwen3-Coder-Next requests",
-      "description": "Requests in its 4 slots and requests queued for one.",
-      "id": 62,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 116
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(llamacpp:requests_processing{job=\"qwen-coder\"})",
-          "legendFormat": "running",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum(llamacpp:requests_deferred{job=\"qwen-coder\"})",
-          "legendFormat": "waiting",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          },
-          "decimals": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "running"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "waiting"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "row",
-      "title": "Devstral Small 2 (llama.cpp, devstral layout, card 1)",
-      "id": 63,
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 124
-      },
-      "panels": []
-    },
-    {
-      "type": "stat",
-      "title": "Decode speed",
-      "description": "Average generation speed while Devstral Small 2 was generating, over the last 5 minutes. Empty outside the devstral layout.",
-      "id": 64,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 0,
-        "y": 125
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(llamacpp:tokens_predicted_total{job=\"devstral\"}[5m])) / sum(rate(llamacpp:tokens_predicted_seconds_total{job=\"devstral\"}[5m]))",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: tok/s",
-          "decimals": 1,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Prompt speed",
-      "description": "Prompt tokens processed per second of prompt processing, over the last 5 minutes.",
-      "id": 65,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 6,
-        "y": 125
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(llamacpp:prompt_tokens_total{job=\"devstral\"}[5m])) / sum(rate(llamacpp:prompt_seconds_total{job=\"devstral\"}[5m]))",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: tok/s",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Requests running",
-      "description": "Requests Devstral Small 2 is processing (4 slots).",
-      "id": 66,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 12,
-        "y": 125
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(llamacpp:requests_processing{job=\"devstral\"})",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#3987e5",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "idle"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Requests waiting",
-      "description": "Requests queued for a free slot. More than 4 at once wait here.",
-      "id": 67,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 18,
-        "y": 125
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(llamacpp:requests_deferred{job=\"devstral\"})",
-          "instant": false,
-          "range": true,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#0ca30c",
-                "value": null
+                "matcher": {
+                  "id": "byName",
+                  "options": "p50"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#3987e5"
+                    }
+                  }
+                ]
               },
               {
-                "color": "#fab219",
-                "value": 1
+                "matcher": {
+                  "id": "byName",
+                  "options": "p95"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#d95926"
+                    }
+                  }
+                ]
               }
             ]
           },
-          "noValue": "idle"
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          }
         },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
+        {
+          "type": "timeseries",
+          "title": "vLLM: prefill vs decode time per request (median)",
+          "description": "",
+          "id": 55,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 92
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:request_prefill_time_seconds_bucket[$__rate_interval])))",
+              "legendFormat": "prefill",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            },
+            {
+              "refId": "B",
+              "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:request_decode_time_seconds_bucket[$__rate_interval])))",
+              "legendFormat": "decode",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
           ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Devstral Small 2 token throughput",
-      "description": "Tokens per second Devstral Small 2 generated and read, prompt split into computed vs reused from the slot cache. Empty outside the devstral layout.",
-      "id": 68,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 129
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(llamacpp:tokens_predicted_total{job=\"devstral\"}[$__rate_interval]))",
-          "legendFormat": "generated",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#3987e5"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": 30000,
+                "axisSoftMin": 0,
+                "gradientMode": "none"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "prefill"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#3987e5"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "decode"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#d95926"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
           }
         },
         {
-          "refId": "B",
-          "expr": "sum(rate(llamacpp:prompt_tokens_total{job=\"devstral\"}[$__rate_interval]))",
-          "legendFormat": "prompt (computed)",
+          "type": "timeseries",
+          "title": "vLLM: prompt size per request",
+          "description": "Prompt length in tokens. Coding agents typically send 15-40k tokens.",
+          "id": 56,
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 92
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:request_prompt_tokens_bucket[$__rate_interval])))",
+              "legendFormat": "p50",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            },
+            {
+              "refId": "B",
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:request_prompt_tokens_bucket[$__rate_interval])))",
+              "legendFormat": "p95",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#3987e5"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": 30000,
+                "axisSoftMin": 0,
+                "gradientMode": "none"
+              },
+              "decimals": 0
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "p50"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#3987e5"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "p95"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#d95926"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
           }
         },
         {
-          "refId": "C",
-          "expr": "sum(rate(llamacpp:prompt_tokens_cached_total{job=\"devstral\"}[$__rate_interval]))",
-          "legendFormat": "prompt (from cache)",
+          "type": "timeseries",
+          "title": "vLLM: MTP acceptance by draft position",
+          "description": "How often each drafted token is accepted (qwen-vllm drafts 3 tokens per step, MTP_N in its compose file). Code is typically 80-95%; prose falls off quickly by draft 3-4.",
+          "id": 57,
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 100
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(rate(vllm:spec_decode_num_accepted_tokens_per_pos_total{position=\"0\"}[$__rate_interval])) / sum(rate(vllm:spec_decode_num_drafts_total[$__rate_interval]))",
+              "legendFormat": "draft 1",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            },
+            {
+              "refId": "B",
+              "expr": "sum(rate(vllm:spec_decode_num_accepted_tokens_per_pos_total{position=\"1\"}[$__rate_interval])) / sum(rate(vllm:spec_decode_num_drafts_total[$__rate_interval]))",
+              "legendFormat": "draft 2",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            },
+            {
+              "refId": "C",
+              "expr": "sum(rate(vllm:spec_decode_num_accepted_tokens_per_pos_total{position=\"2\"}[$__rate_interval])) / sum(rate(vllm:spec_decode_num_drafts_total[$__rate_interval]))",
+              "legendFormat": "draft 3",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#3987e5"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": 30000,
+                "axisSoftMin": 0,
+                "gradientMode": "none"
+              },
+              "max": 1,
+              "decimals": 0
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "draft 1"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#3987e5"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "draft 2"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#d95926"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "draft 3"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#199e70"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "vLLM: cache",
+          "description": "",
+          "id": 58,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 100
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(rate(vllm:prefix_cache_hits_total[$__rate_interval])) / sum(rate(vllm:prefix_cache_queries_total[$__rate_interval]))",
+              "legendFormat": "prefix cache hit rate",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            },
+            {
+              "refId": "B",
+              "expr": "max(vllm:kv_cache_usage_perc)",
+              "legendFormat": "KV cache usage",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#3987e5"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": 30000,
+                "axisSoftMin": 0,
+                "gradientMode": "none"
+              },
+              "max": 1,
+              "decimals": 0
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "prefix cache hit rate"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#3987e5"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "KV cache usage"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#d95926"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "showLegend": true,
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "none"
+            }
           }
         }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: tok/s",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "generated"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "prompt (computed)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "prompt (from cache)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#199e70"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Devstral Small 2 requests",
-      "description": "Requests in its 4 slots and requests queued for one.",
-      "id": 69,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 129
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(llamacpp:requests_processing{job=\"devstral\"})",
-          "legendFormat": "running",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum(llamacpp:requests_deferred{job=\"devstral\"})",
-          "legendFormat": "waiting",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": 30000,
-            "axisSoftMin": 0,
-            "gradientMode": "none"
-          },
-          "decimals": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "running"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "waiting"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
+      ]
     }
   ],
   "timepicker": {

@@ -1,0 +1,71 @@
+# Recording rules that give every model server the same metric names, whatever its
+# engine, labelled by card (0, 1, 0+1: the card(s) it runs on) and model. The Grafana
+# dashboard's per-card rows read only these (gen_dashboard.py), so a new model needs no
+# dashboard edit. Engines: vLLM (vllm:*) and llama.cpp (llamacpp:*). Strata (flash-next)
+# serves no Prometheus metrics. The targets and their card/model labels come from
+# layout-exporter's /targets (prometheus.yml, job "models").
+#
+# Check after editing:
+#   docker exec qwen-prometheus promtool check rules /etc/prometheus/rules.yml
+groups:
+  - name: model_servers
+    rules:
+      # Tokens generated per second, all requests together.
+      - record: model:generated_tokens:rate1m
+        expr: |
+          sum by (card, model) (rate(vllm:generation_tokens_total[1m]))
+          or sum by (card, model) (rate(llamacpp:tokens_predicted_total[1m]))
+
+      # Prompt tokens per second: computed, and served from the prefix/slot cache.
+      # vLLM's prompt_tokens_total includes cached tokens; llama.cpp's does not.
+      - record: model:prompt_tokens_computed:rate1m
+        expr: |
+          (sum by (card, model) (rate(vllm:prompt_tokens_total[1m]))
+           - sum by (card, model) (rate(vllm:prompt_tokens_cached_total[1m])))
+          or sum by (card, model) (rate(llamacpp:prompt_tokens_total[1m]))
+      - record: model:prompt_tokens_cached:rate1m
+        expr: |
+          sum by (card, model) (rate(vllm:prompt_tokens_cached_total[1m]))
+          or sum by (card, model) (rate(llamacpp:prompt_tokens_cached_total[1m]))
+
+      # Per-request decode speed (tok/s while generating), last 5 minutes. Absent while
+      # nothing was generated (0/0 is dropped by the > 0).
+      - record: model:decode_speed:5m
+        expr: |
+          (sum by (card, model) (rate(vllm:request_time_per_output_token_seconds_count[5m]))
+           / sum by (card, model) (rate(vllm:request_time_per_output_token_seconds_sum[5m])) > 0)
+          or (sum by (card, model) (rate(llamacpp:tokens_predicted_total[5m]))
+           / sum by (card, model) (rate(llamacpp:tokens_predicted_seconds_total[5m])) > 0)
+
+      # Prompt processing speed (computed tokens per second of prefill), last 5 minutes.
+      - record: model:prompt_speed:5m
+        expr: |
+          ((sum by (card, model) (rate(vllm:prompt_tokens_total[5m]))
+            - sum by (card, model) (rate(vllm:prompt_tokens_cached_total[5m])))
+           / sum by (card, model) (rate(vllm:request_prefill_time_seconds_sum[5m])) > 0)
+          or (sum by (card, model) (rate(llamacpp:prompt_tokens_total[5m]))
+           / sum by (card, model) (rate(llamacpp:prompt_seconds_total[5m])) > 0)
+
+      # Requests being processed, and waiting for a slot.
+      - record: model:requests_running
+        expr: |
+          sum by (card, model) (vllm:num_requests_running)
+          or sum by (card, model) (llamacpp:requests_processing)
+      - record: model:requests_waiting
+        expr: |
+          sum by (card, model) (vllm:num_requests_waiting)
+          or sum by (card, model) (llamacpp:requests_deferred)
+
+      # Share of the KV cache in use. vLLM only: this llama.cpp build exports no KV gauge.
+      - record: model:kv_cache_usage
+        expr: max by (card, model) (vllm:kv_cache_usage_perc)
+
+      # Speculative decoding: mean tokens produced per decoding step (1 = no gain),
+      # last 5 minutes. Only for servers that drafted in that window (vLLM MTP, Gemma's MTP
+      # head); the > 0 drops servers that never draft instead of recording 0/0.
+      - record: model:tokens_per_step:5m
+        expr: |
+          (1 + sum by (card, model) (rate(vllm:spec_decode_num_accepted_tokens_total[5m]))
+             / (sum by (card, model) (rate(vllm:spec_decode_num_drafts_total[5m])) > 0))
+          or (1 + sum by (card, model) (rate(llamacpp:spec_decode_num_accepted_tokens_total[5m]))
+             / (sum by (card, model) (rate(llamacpp:spec_decode_num_drafts_total[5m])) > 0))

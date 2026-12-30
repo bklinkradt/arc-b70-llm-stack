@@ -34,6 +34,15 @@ llama-swap runs the model containers that the GPU layout asks for
   in gpt-oss's place.
 - **flint**: Flint (`flint`) on llama.cpp across both cards, and no Qwen3.8-27B. Image
   requests behave as in big, with flint in gpt-oss's place.
+- **qwen4**: Qwen on card 0 and Qwen4-35B-A3B (`Qwen4-35B-A3B`) on card 1. An image
+  request takes card 1 from Qwen4; Qwen carries on, as in review.
+- **glimmer**: Qwen on card 0 and Muse Glimmer 1.5 30B (`Muse-Glimmer-1.5-30B`) on card 1.
+  Image requests behave as in review, with Glimmer in Gemma's place.
+- **nano**: Mistral 5 Nano (`Mistral-5-Nano`) on llama.cpp across both cards, and no
+  Qwen3.8-27B. Image requests behave as in big, with nano in gpt-oss's place.
+- **glm**: GLM-5.3-Flash (`GLM-5.3-Flash`) on llama.cpp across both cards with part of
+  its experts on the CPU, and no Qwen3.8-27B. One request at a time. Image requests behave
+  as in big, with glm-flash in gpt-oss's place.
 
 After 10 idle minutes llama-swap unloads qwen-image and puts the layout back.
 

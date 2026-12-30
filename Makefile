@@ -3,7 +3,7 @@
 COMPOSE := docker compose
 # The model containers. llama-swap starts and stops them to fit the GPU layout
 # (gateway/llama-swap/layouts/layouts.conf), so they are only ever created here.
-MANAGED := vllm vllm-2 vllm-tp2 qwen-image gemma gpt-oss qwen-coder devstral flash-next flint
+MANAGED := vllm vllm-2 vllm-tp2 qwen-image gemma gpt-oss qwen-coder devstral flash-next flint qwen4 glimmer nano glm-flash
 LAYOUTS := gateway/llama-swap/layouts
 
 .PHONY: help network build up down restart ps logs bench ddns mode mtp mtp-down fp8 fp8-down
@@ -17,7 +17,7 @@ help:
 	@echo "make logs [s=X]     follow logs, optionally for one service"
 	@echo "make bench          decode benchmark against qwen-vllm (see qwen-vllm/README.md)"
 	@echo "make ddns           start the optional dynamic DNS updater"
-	@echo "make mode [M=X]     show the GPU layout, or switch to X (split, tp2, review, big, coder, devstral, flash, flint)"
+	@echo "make mode [M=X]     show the GPU layout, or switch to X (split, tp2, review, big, coder, devstral, flash, flint, qwen4, glimmer, nano, glm)"
 	@echo "make mtp MTP_N=4    MTP draft-depth experiment on the second card (:8002); mtp-down reverts"
 
 network:
@@ -73,7 +73,7 @@ MTP_COMPOSE := $(COMPOSE) -f compose.yaml -f qwen-vllm/docker-compose.mtp.yml --
 # Borrows the second card: llama-swap stops, card 0 keeps serving chat on qwen-vllm
 # whatever the layout, and images are unavailable until mtp-down.
 mtp:
-	docker stop llama-swap qwen-vllm-2 qwen-vllm-tp2 qwen-image gemma gpt-oss qwen-coder devstral flash-next flint
+	docker stop llama-swap qwen-vllm-2 qwen-vllm-tp2 qwen-image gemma gpt-oss qwen-coder devstral flash-next flint qwen4 glimmer nano glm-flash
 	docker start qwen-vllm
 	$(MTP_COMPOSE) up -d --force-recreate vllm-mtp
 
@@ -89,7 +89,7 @@ FP8_COMPOSE := $(COMPOSE) -f compose.yaml -f qwen-vllm/docker-compose.fp8.yml --
 # Takes both cards: llama-swap and every model stop, so chat and images are down
 # until fp8-down.
 fp8:
-	docker stop llama-swap qwen-vllm qwen-vllm-2 qwen-vllm-tp2 qwen-image gemma gpt-oss qwen-coder devstral flash-next flint
+	docker stop llama-swap qwen-vllm qwen-vllm-2 qwen-vllm-tp2 qwen-image gemma gpt-oss qwen-coder devstral flash-next flint qwen4 glimmer nano glm-flash
 	$(FP8_COMPOSE) up -d --force-recreate vllm-fp8
 
 fp8-down:

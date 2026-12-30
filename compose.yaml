@@ -11,4 +11,8 @@ include:
   - devstral/docker-compose.yml
   - flash-next/docker-compose.yml
   - flint/docker-compose.yml
+  - qwen4/docker-compose.yml
+  - glimmer/docker-compose.yml
+  - nano/docker-compose.yml
+  - glm-flash/docker-compose.yml
   - gateway/docker-compose.yml

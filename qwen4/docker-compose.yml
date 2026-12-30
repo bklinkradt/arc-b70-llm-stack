@@ -1,0 +1,78 @@
+# Qwen4-35B-A3B (Qwen, MoE, 3B active, architecture qwen4_moe) Q4_K_M GGUF by ggml-org on
+# llama.cpp SYCL on the second B70. Only the `qwen4` GPU layout runs it
+# (`make mode M=qwen4`): Qwen4 on card 1, Qwen3.8-27B on card 0, so both are served at
+# once. Measured 2026-12-20 on card 1 (README.md): 22.6 GB of 32 GB at 131k context,
+# ~72 tok/s decode, 1,175-1,468 tok/s prefill at 28-58k tokens.
+name: qwen4
+
+services:
+  qwen4:
+    # llama.cpp b13499, oneAPI build. qwen4_moe needs b12969 or later (PR #33626); the
+    # b11669 build the other llama.cpp models pin cannot load it.
+    image: ghcr.io/ggml-org/llama.cpp:full-intel-b13499@sha256:c86fe0baa9eca2a2bf2dad4e55c4b58e17a772c47951e6716465afd1487efa0a
+    # Fixed name: llama-swap's gpu-layout (../gateway) starts and stops it by name.
+    container_name: qwen4
+    # llama-swap owns the lifecycle, so `docker compose up` must not start it and
+    # auto-restart must not bring it back next to whatever took its card.
+    profiles: [managed]
+    restart: "no"
+    # Level Zero lists only the Intel cards, in PCI order; ZE_AFFINITY_MASK picks card 1
+    # (PCI 08:00.0), as for ../gemma and ../devstral.
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${VIDEO_GID:-39}"   # video; `getent group video render` on your host
+      - "${RENDER_GID:-105}" # render
+    environment:
+      ZE_AFFINITY_MASK: "1"
+      ONEAPI_DEVICE_SELECTOR: level_zero:*
+    volumes:
+      - ${MODELS_DIR:-${HOME}/models}:/models:ro
+    # Localhost only: remote access goes through the gateway, which adds API keys.
+    ports:
+      - "127.0.0.1:8009:8000"
+    networks:
+      - default
+      - llm-net
+    entrypoint: ["/app/llama-server"]
+    # Flag and value as separate items: llama.cpp rewrites "_" to "-" in "--flag=value".
+    command: [
+      # The first of three shards; llama.cpp finds the others next to it.
+      "--model", "/models/${QWEN4_MODEL:-Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf}",
+      "--alias", "Qwen4-35B-A3B",
+      "--host", "0.0.0.0",
+      "--port", "8000",
+      # --fit sizes to the VRAM free at start, which in the qwen4 layout is the whole card.
+      "--fit", "on",
+      "--fit-target", "512",
+      # 128k: measured 22.6 GB used on the card, ~9 GB to spare.
+      "--ctx-size", "131072",
+      # On. llama.cpp turns off the flash-attention path it can't run on SYCL for one
+      # layer ("set to disabled" in the log); the measured speeds include that.
+      "--flash-attn", "on",
+      "--cache-type-k", "q8_0",
+      "--cache-type-v", "q8_0",
+      # Two slots sharing one KV pool: one request can use all 128k. Prompt reuse across
+      # slots is disabled for this architecture.
+      "--parallel", "2",
+      "--kv-unified",
+      "--jinja",
+      # Sampling from the Qwen4 model card for thinking mode; the harness sends none, so
+      # these apply. The card test ran with them.
+      "--temp", "0.6",
+      "--top-p", "0.95",
+      "--top-k", "20",
+      # Only a DEFAULT for requests that send no max_tokens: a request's own max_tokens wins.
+      "--n-predict", "8192",
+      "--metrics",
+    ]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 600s
+
+networks:
+  llm-net:
+    external: true

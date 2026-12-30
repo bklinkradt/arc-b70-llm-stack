@@ -52,6 +52,8 @@ services:
       STORE_MODEL_IN_DB: "False"
     volumes:
       - ./litellm/config.yaml:/app/config.yaml:ro
+      # Folds Claude Code's mid-conversation system messages into the user turn (see the file).
+      - ./litellm/fold_system.py:/app/fold_system.py:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -92,7 +94,8 @@ services:
   # container's serving config for Prometheus and the Grafana dashboard
   # (../qwen-vllm/monitoring/layout_exporter.py). Reads layouts.conf and the mode file,
   # and inspects the model containers through docker-api (GET only; it never sees the
-  # socket). Stdlib Python, so it reuses the slim Python image.
+  # socket). Its /targets tells Prometheus which model servers to scrape. Stdlib Python,
+  # so it reuses the slim Python image.
   layout-exporter:
     image: python:3.12-slim@sha256:dddfd7e07f9d15aeeca61529320492139d21cac7f0070c00609243e51e4e0016
     container_name: layout-exporter

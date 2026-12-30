@@ -109,6 +109,66 @@ model_list:
       supports_function_calling: true
       supports_reasoning: true
 
+  - model_name: Qwen4-35B-A3B
+    litellm_params:
+      model: openai/Qwen4-35B-A3B
+      api_base: http://qwen4:8000/v1
+      api_key: none  # llama.cpp runs without a key behind the gateway
+      # Only the qwen4 layout runs it. Same timeouts as gpt-oss; the first request after a
+      # load takes ~73 s (../../qwen4/README.md).
+      timeout: 1800
+      stream_timeout: 1800
+    model_info:
+      mode: chat
+      max_input_tokens: 131072
+      supports_function_calling: true
+      supports_reasoning: true
+
+  - model_name: Muse-Glimmer-1.5-30B
+    litellm_params:
+      model: openai/Muse-Glimmer-1.5-30B
+      api_base: http://glimmer:8000/v1
+      api_key: none  # llama.cpp runs without a key behind the gateway
+      # Only the glimmer layout runs it. Thinking is set per request with
+      # reasoning_effort (low/medium/high/xhigh, default xhigh), passed through as is.
+      timeout: 1800
+      stream_timeout: 1800
+    model_info:
+      mode: chat
+      max_input_tokens: 131072
+      supports_function_calling: true
+      supports_reasoning: true
+
+  - model_name: Mistral-5-Nano
+    litellm_params:
+      model: openai/Mistral-5-Nano
+      api_base: http://nano:8000/v1
+      api_key: none  # llama.cpp runs without a key behind the gateway
+      # Only the nano layout runs it (both cards). reasoning_effort low/high/max,
+      # default high; it reasons at length even at low (../../nano/README.md).
+      timeout: 1800
+      stream_timeout: 1800
+    model_info:
+      mode: chat
+      max_input_tokens: 131072
+      supports_function_calling: true
+      supports_reasoning: true
+
+  - model_name: GLM-5.3-Flash
+    litellm_params:
+      model: openai/GLM-5.3-Flash
+      api_base: http://glm-flash:8000/v1
+      api_key: none  # llama.cpp runs without a key behind the gateway
+      # Only the glm layout runs it (both cards, part of the experts on the CPU).
+      # reasoning_effort low/high, anything else max (../../glm-flash/README.md).
+      timeout: 1800
+      stream_timeout: 1800
+    model_info:
+      mode: chat
+      max_input_tokens: 131072
+      supports_function_calling: true
+      supports_reasoning: true
+
   - model_name: qwen-image
     litellm_params:
       model: openai/qwen-image
@@ -121,6 +181,10 @@ model_list:
       mode: image_generation
 
 litellm_settings:
+  # /v1/messages only: Claude Code's role "system" entries inside `messages` become
+  # <system-reminder> blocks in the user turn; Qwen's template refuses a second system
+  # message ("System message must be at the beginning"). fold_system.py.
+  callbacks: fold_system.proxy_handler_instance
   model_group_settings:
     # Passes the client's x- headers through for chat, including X-Affinity (set by
     # the front Caddy from the API key), which vllm-lb uses to keep each key on one card.

@@ -24,6 +24,13 @@ Metrics (labels in braces):
   local_serve_docker_api_up, local_serve_inspect_errors_total{container},
   local_serve_layout_conf_errors_total, local_serve_layout_sample_age_seconds,
   local_serve_layout_exporter_up
+
+It also serves /targets, Prometheus HTTP service discovery (http_sd_configs): one
+target per RUNNING container whose engine serves Prometheus metrics (vLLM, llama.cpp),
+at <container>:<its --port>, labelled card (its cards joined with "+": 0, 1, 0+1),
+model, container and runtime. A model added to layouts.conf is scraped with no
+prometheus.yml edit. Strata (flash-next) and qwen-image serve no Prometheus metrics, so
+they are not listed; the Cluster panels still show them from the metrics above.
 """
 import json
 import os
@@ -43,6 +50,10 @@ TIMEOUT_S = float(os.environ.get("TIMEOUT_S", "3"))
 DEFAULT_LAYOUT = "split"  # gpu-layout.sh's default when ./mode is missing
 
 CONFIG_LABELS = ("engine", "model", "weights", "tp", "ctx", "parallel", "quant", "kv", "spec")
+
+# Engines whose /metrics is Prometheus text, and the port each listens on when the
+# launch command sets none (vllm serve: 8000, llama-server: 8080).
+SCRAPED_ENGINES = {"vllm": "8000", "llama.cpp": "8080"}
 
 # A quantization named in the weights' file or directory name (Qwen3.8-27B-INT4,
 # gemma-4-31B-it-Q4_K_M.gguf), used when no --quantization flag says it.
@@ -137,6 +148,14 @@ def quant_from_name(weights):
     return m.group(1).upper() if m else ""
 
 
+def metrics_port(inspect, engine):
+    """The port a scraped engine listens on inside the container, else None."""
+    if engine not in SCRAPED_ENGINES:
+        return None
+    argv = [inspect.get("Path") or ""] + list(inspect.get("Args") or [])
+    return flag(argv, "--port") or SCRAPED_ENGINES[engine]
+
+
 def serving_config(inspect):
     """Engine and serving flags from a container's launch command. Unknown = ""."""
     argv = [inspect.get("Path") or ""] + list(inspect.get("Args") or [])
@@ -218,6 +237,7 @@ class State:
         self.conf_errors = 0
         self.conf = None           # last good (cards, layouts)
         self.configs = {}          # container -> last known serving config
+        self.targets = []          # last poll's http_sd target groups
 
 
 STATE = State()
@@ -265,6 +285,7 @@ def poll_once(layouts_dir=None, fetch=None):
     with ThreadPoolExecutor(max_workers=len(cards)) as pool:
         futures = {c: pool.submit(fetch, c) for c in cards}
     running, unknown, states, api_ok = set(), set(), {}, True
+    ports = {}  # running container -> metrics port, for /targets
     for c, fut in futures.items():
         try:
             data = fut.result()
@@ -281,6 +302,9 @@ def poll_once(layouts_dir=None, fetch=None):
         STATE.configs[c] = serving_config(data)
         if st.get("Running"):
             running.add(c)
+            port = metrics_port(data, STATE.configs[c]["engine"])
+            if port:
+                ports[c] = port
 
     out += ["# HELP local_serve_container_running Model container running (1), stopped (0) or unknown (-1), with its serving config.",
             "# TYPE local_serve_container_running gauge"]
@@ -309,6 +333,8 @@ def poll_once(layouts_dir=None, fetch=None):
             out.append(series("local_serve_card_container",
                               {"card": card, "container": held, "model": ""}, 0 if held == "free" else -1))
 
+    STATE.targets = sd_targets(cards, ports)
+
     if unknown:
         eff, match = "unknown", -1
     else:
@@ -320,6 +346,16 @@ def poll_once(layouts_dir=None, fetch=None):
             "# TYPE local_serve_docker_api_up gauge",
             f"local_serve_docker_api_up {1 if api_ok else 0}"]
     return out
+
+
+def sd_targets(cards, ports):
+    """http_sd target groups for the running, scraped containers. A container whose
+    inspect failed this poll is left out: Prometheus keeps no stale target."""
+    return [{"targets": [f"{c}:{ports[c]}"],
+             "labels": {"card": "+".join(cards[c]), "container": c,
+                        "model": STATE.configs.get(c, {}).get("model", ""),
+                        "runtime": STATE.configs.get(c, {}).get("engine", "")}}
+            for c in cards if c in ports]
 
 
 def poller():
@@ -360,12 +396,18 @@ def render():
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path != "/metrics":
+        if self.path == "/targets":
+            with STATE.lock:
+                body = json.dumps(STATE.targets).encode()
+            ctype = "application/json"
+        elif self.path == "/metrics":
+            body = render()
+            ctype = "text/plain; version=0.0.4"
+        else:
             self.send_error(404)
             return
-        body = render()
         self.send_response(200)
-        self.send_header("Content-Type", "text/plain; version=0.0.4")
+        self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

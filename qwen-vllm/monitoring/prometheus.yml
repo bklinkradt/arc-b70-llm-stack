@@ -3,41 +3,21 @@ global:
   evaluation_interval: 5s
 
 # Every model server carries `card` (the B70s it runs on, 0 = PCI 03:00.0, 1 = 08:00.0)
-# and `model`, so the dashboard can show each card's load. Only the containers the GPU
-# layout runs are up (../gateway/llama-swap); the others just fail their scrapes.
+# and `model`, so the dashboard can show each card's load. Only running containers are
+# discovered, so a stopped model is no failing target.
+rule_files:
+  - /etc/prometheus/rules.yml
+
 scrape_configs:
-  - job_name: vllm
-    static_configs:
-      - targets: ["vllm:8000"]
-        labels: {card: "0", model: "Qwen3.8-27B"}
-      - targets: ["vllm-2:8000"]
-        labels: {card: "1", model: "Qwen3.8-27B"}
-      - targets: ["vllm-tp2:8000"]
-        labels: {card: "0+1", model: "Qwen3.8-27B (TP=2)"}
-
-  # Gemma 4 31B on llama.cpp (../gemma), the review layout's card 1.
-  - job_name: gemma
-    static_configs:
-      - targets: ["gemma:8000"]
-        labels: {card: "1", model: "gemma-4-31B"}
-
-  # gpt-oss-120b on llama.cpp (../../gpt-oss), the big layout, both cards.
-  - job_name: gpt-oss
-    static_configs:
-      - targets: ["gpt-oss:8000"]
-        labels: {card: "0+1", model: "gpt-oss-120b"}
-
-  # Qwen3-Coder-Next on llama.cpp (../../qwen-coder), the coder layout, both cards.
-  - job_name: qwen-coder
-    static_configs:
-      - targets: ["qwen-coder:8000"]
-        labels: {card: "0+1", model: "Qwen3-Coder-Next"}
-
-  # Devstral Small 2 on llama.cpp (../../devstral), the devstral layout, card 1.
-  - job_name: devstral
-    static_configs:
-      - targets: ["devstral:8000"]
-        labels: {card: "1", model: "Devstral-Small-2"}
+  # Every running model server that serves Prometheus metrics (vLLM, llama.cpp), found
+  # through layout-exporter (layout_exporter.py, /targets) from layouts.conf and docker
+  # inspect: no edit here for a new model. Each target carries card (0, 1 or 0+1),
+  # model, container and runtime labels; rules.yml builds the dashboard's per-card
+  # series from them.
+  - job_name: models
+    http_sd_configs:
+      - url: http://layout-exporter:9102/targets
+        refresh_interval: 10s
 
   - job_name: gpu
     static_configs:

@@ -13,7 +13,7 @@ Prometheus + Grafana monitoring stack.
 | `vllm-tp2` | 8000 (localhost) | The same server across both cards (`--tensor-parallel-size=2`). Never runs alongside `vllm` |
 | `open-webui` | 3000 (all interfaces) | Chat UI, talks to the running instances through `../gateway`'s `vllm-lb` |
 | `grafana` | 3001 (all interfaces) | Dashboards (anonymous read-only; log in as admin to edit). Open WebUI and Grafana listen on the LAN; firewall them or bind them to 127.0.0.1 if that's not what you want |
-| `prometheus` | — | Scrapes the vLLM instances, Gemma, the GPU exporter and `../gateway`'s `layout-exporter` every 5 s, keeps 30 days |
+| `prometheus` | — | Scrapes every running model server (found through `layout-exporter`), the GPU exporter and `layout-exporter` itself every 5 s, keeps 30 days |
 | `gpu-exporter` | — | Exports `xpu-smi` power, clocks, temperature, VRAM and bandwidth for both B70s |
 
 ## Requirements
@@ -274,11 +274,45 @@ busy, and they cost KV cache and longer decode stalls for other requests. 4096 s
 
 ## Monitoring
 
-The Grafana dashboard covers the GPU layout and what runs on each card, token throughput, per-request decode speed, time
-to first token, prompt sizes, prefix-cache hit rate, MTP acceptance by draft
-position, and GPU power, clocks, temperature, VRAM and memory bandwidth. The
-`xe` driver doesn't report GPU utilization, so memory read bandwidth serves as
-the load indicator.
+The Grafana dashboard ("Local LLMs on 2x Arc Pro B70", http://localhost:3001) is laid
+out by card, not by model, so trying a new model needs no dashboard edit:
+
+- **Cluster**: the layout and what runs where (below).
+- **Both GPUs combined**: total tokens/s, power and memory bandwidth, generation stacked by model.
+- **Card 0** and **Card 1**: whatever the layout runs on that card. Running now (model,
+  health, the cards it spans), decode and prompt speed, requests running and waiting,
+  busy share of the last hour, power, VRAM, temperature, KV cache use (vLLM only),
+  speculative-decoding tokens per step, then tokens/s and requests by model over time
+  (a layout switch shows as one model's lines ending and another's starting) and the
+  card's bandwidth, power, VRAM and temperature. A model on both cards shows in both rows.
+- **GPU detail** and **Engine detail** (collapsed): read/write bandwidth, clocks, memory
+  temperature; decode speed and draft acceptance of every model; vLLM's time to first
+  token, request duration, prefill vs decode time, prompt sizes, MTP acceptance by draft
+  position and prefix-cache hit rate.
+
+The `xe` driver doesn't report GPU utilization, so memory read bandwidth serves as the
+load indicator.
+
+### How a model gets on the dashboard
+
+1. `layout-exporter` lists every **running** container from `layouts.conf` whose engine
+   serves Prometheus metrics (vLLM, llama.cpp) on `/targets`, at `<container>:<its
+   --port>`, labelled `card` (`0`, `1` or `0+1`), `model`, `container` and `runtime`.
+2. Prometheus's `models` job reads that list every 10 s (`http_sd_configs` in
+   `monitoring/prometheus.yml`), so a model starts being scraped when the layout starts it
+   and stops when the layout stops it.
+3. `monitoring/rules.yml` maps vLLM's and llama.cpp's metric names onto shared ones,
+   per card and model: `model:generated_tokens:rate1m`, `model:prompt_tokens_computed:rate1m`,
+   `model:prompt_tokens_cached:rate1m`, `model:decode_speed:5m`, `model:prompt_speed:5m`,
+   `model:requests_running`, `model:requests_waiting`, `model:kv_cache_usage`,
+   `model:tokens_per_step:5m`. The card rows read only these.
+
+So a new model needs only its `card` line in `layouts.conf` (and its compose file and
+LiteLLM entry, as before). A new engine needs a branch in `layout_exporter.py`'s
+`serving_config`, an entry in `SCRAPED_ENGINES` and its metric names in `rules.yml`.
+Strata (flash-next) and qwen-image serve no Prometheus metrics: they show in the Cluster
+row and under Running now, with empty speed panels. The rules started on 2026-12-20;
+older data is under the raw metric names (and the old per-model jobs) in Explore.
 
 The top row, **Cluster**, shows the GPU configuration: the layout `make mode` picked,
 the layout the running containers add up to (amber while they differ: during a switch,
@@ -301,9 +335,12 @@ from the container's launch command; a flag that isn't set shows empty. Its metr
 | `local_serve_effective_layout{layout,configured}` | What runs, as a layout name (`split`, `tp2+qwen-image`, `mixed` when no layout fits, `none`, `unknown`): 1 = the configured layout, 0 = differs, -1 = unknown |
 | `local_serve_docker_api_up`, `local_serve_inspect_errors_total{container}`, `local_serve_layout_conf_errors_total`, `local_serve_layout_sample_age_seconds` | Exporter health |
 
-`python3 monitoring/check_layout_exporter.py` checks the exporter against a fake Docker
-API answering the recorded inspect output in `monitoring/fixtures/inspect/`; it touches
-nothing that's running.
+It also serves `/targets`, the Prometheus service discovery list described above.
+
+`python3 monitoring/check_layout_exporter.py` checks the exporter's metrics and
+`/targets` against a fake Docker API answering the recorded inspect output in
+`monitoring/fixtures/inspect/`; it touches nothing that's running. After editing
+`rules.yml`, reload Prometheus with `docker exec qwen-prometheus kill -HUP 1`.
 
 The dashboard JSON is generated. Edit `monitoring/gen_dashboard.py`, then run:
 

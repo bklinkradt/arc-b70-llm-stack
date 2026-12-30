@@ -132,6 +132,48 @@ With MTP, sampling at 0.7 changes how many drafts are accepted, which swings dec
 
 Details: [llamacpp-bench/README.md](llamacpp-bench/README.md).
 
+## GLM-5.3-Flash on llama.cpp, experts on the CPU (2026-12-21)
+
+- Loads on the b13499 build (`glm5-next`). UD-IQ3_XXS is 120 GB: `--fit` fills both
+  cards (31.0 + 31.0 GiB) and leaves ~55 GB of routed experts to the CPU.
+- **Slow:** ~15 tok/s decode (Ryzen 9 9900X, two-channel DDR5), and prefill
+  163-227 tok/s at 56k-26k tokens with `--ubatch-size 2048`, against 107-133 at the
+  default 512: each micro-batch sends the CPU-held experts to the cards.
+- **Keep the experts mapped.** `--load-mode none` prefilled ~30% faster but left
+  ~1.5 GB of 91 GB available after a 56k-token prompt; mapped, ~55 GB stayed available.
+- Canary 14, 12/12 complete tool calls, Claude Code fixed a planted bug in 95 s.
+  Thinking is `reasoning_effort` low/high/max. Details: [glm-flash/README.md](glm-flash/README.md).
+
+## Muse Glimmer 1.5 30B and Mistral 5 Nano on llama.cpp (2026-12-20)
+
+- Both load on the same b13499 build as Qwen4 (`muse-glimmer`, `nemochonk`).
+- **Glimmer fits card 1:** 19.9 GB at 131k context with its DFlash-2 drafter (16.9 GB
+  without). The drafter roughly triples decode: 80-97 tok/s against ~33. Prefill
+  ~850 tok/s at 26k and ~800 at 54k tokens. A "dflash requires ctx_other" line during
+  `--fit` is normal. Details: [glimmer/README.md](glimmer/README.md).
+- **Nano needs both cards:** 29.6 + 26.9 GB, all weights on the GPUs. Decode ~60 tok/s;
+  prefill 798 tok/s at 27k but 525 at 56k. The first request after a load takes ~75 s.
+  Details: [nano/README.md](nano/README.md).
+- Both: canary 14 (correct), 12/12 complete tool calls. Thinking is `reasoning_effort`,
+  not `enable_thinking`.
+
+## Qwen4-35B-A3B on llama.cpp (2026-12-20)
+
+- **Needs a newer llama.cpp than the rest of the stack.** `qwen4_moe` arrived in PR
+  #33626 (b12969); the b11669 build gemma, gpt-oss, qwen-coder and devstral pin can't load
+  it. `qwen4/` pins `full-intel-b13499` by digest. Intel image tags lag the release
+  numbers: there was no `full-intel-b13510`, so page GHCR's tag list for the newest one.
+- **SYCL disables one flash-attention path itself.** The log says layer 3's "Flash
+  Attention over K/V rows ... CPU ... set to disabled". It runs fine and the measured
+  speeds include it. Prompt reuse across slots is also disabled for this architecture.
+- **The first request after a load is slow** (~73 s, then 27 s on a later load) while the
+  per-layer embedding table is read; later requests run at full speed.
+- **Fits one card with room to spare:** 22.6 GB at 131k context, Q4_K_M, q8_0 KV. Decode
+  ~72 tok/s (thinking on or off), prefill 1,468 tok/s at 28k and 1,175 at 58k tokens,
+  canary 14 (correct), 12/12 complete tool calls. Details: [qwen4/README.md](qwen4/README.md).
+- llama.cpp #34341 (Vulkan SET_ROWS crash at layer 3 on a B580) doesn't apply to the SYCL
+  build; untested on Vulkan here.
+
 ## Strata on the B70 (2026-10-20)
 
 [Strata](https://github.com/Niko1221/Strata) v0.1.45, SYCL port, built in its

@@ -1,0 +1,64 @@
+# Mistral 5 Nano Preview (NemoChonk-Nano-95B-A7B: MoE, 6.7B active, architecture nemochonk)
+# UD-Q4_K_XL GGUF by Unsloth on llama.cpp SYCL across both B70s. Only the `nano` GPU
+# layout runs it (`make mode M=nano`), which stops Qwen3.8-27B. Measured in README.md.
+name: nano
+
+services:
+  nano:
+    # llama.cpp b13499, oneAPI build: nemochonk needs b13465 or later (PR #35028).
+    image: ghcr.io/ggml-org/llama.cpp:full-intel-b13499@sha256:c86fe0baa9eca2a2bf2dad4e55c4b58e17a772c47951e6716465afd1487efa0a
+    container_name: nano
+    profiles: [managed]
+    restart: "no"
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${VIDEO_GID:-39}"
+      - "${RENDER_GID:-105}"
+    environment:
+      ZE_AFFINITY_MASK: "0,1"
+      ONEAPI_DEVICE_SELECTOR: level_zero:*
+    volumes:
+      - ${MODELS_DIR:-${HOME}/models}:/models:ro
+    ports:
+      - "127.0.0.1:8012:8000"
+    networks:
+      - default
+      - llm-net
+    entrypoint: ["/app/llama-server"]
+    command: [
+      # The first of two shards; llama.cpp finds the other next to it.
+      "--model", "/models/${NANO_MODEL:-NemoChonk-Nano-95B-A7B-GGUF/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf}",
+      "--alias", "Mistral-5-Nano",
+      "--host", "0.0.0.0",
+      "--port", "8000",
+      # 53.4 GB of weights across 64 GB: watch the log for a CPU model buffer (weights
+      # pushed to system RAM), which would mean a smaller quant (UD-IQ3_XXS, 41.4 GB).
+      "--fit", "on",
+      "--fit-target", "512",
+      "--split-mode", "layer",
+      "--ctx-size", "131072",
+      "--flash-attn", "on",
+      "--cache-type-k", "q8_0",
+      "--cache-type-v", "q8_0",
+      "--parallel", "2",
+      "--kv-unified",
+      "--jinja",
+      # Sampling from the model card. Reasoning effort is a request parameter
+      # (low/high/max, default high).
+      "--temp", "1.0",
+      "--top-p", "1.0",
+      "--min-p", "0.005",
+      "--n-predict", "8192",
+      "--metrics",
+    ]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 900s
+
+networks:
+  llm-net:
+    external: true
